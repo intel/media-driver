@@ -554,6 +554,23 @@ MOS_STATUS VpUserFeatureControl::CreateUserSettingForDebug()
     }
     VP_PUBLIC_NORMALMESSAGE("fallbackScalingToRender8K %d", m_ctrlValDefault.fallbackScalingToRender8K);
 
+    // FP16 -> FP16 scaling without HDR stays on render (FC) by default; VEBOX + SFC only by debug regkey.
+#if (_DEBUG || _RELEASE_INTERNAL)
+    uint32_t enableVeboxFp16Scaling = 0;
+    eRegKeyReadStatus               = ReadUserSettingForDebug(
+        m_userSettingPtr,
+        enableVeboxFp16Scaling,
+        __MEDIA_USER_FEATURE_VALUE_ENABLE_VEBOX_FP16_SCALING,
+        MediaUserSetting::Group::Sequence,
+        0,
+        true);
+    if (MOS_SUCCEEDED(eRegKeyReadStatus))
+    {
+        m_ctrlValDefault.enableVeboxFp16Scaling = enableVeboxFp16Scaling != 0;
+    }
+#endif
+    VP_PUBLIC_NORMALMESSAGE("enableVeboxFp16Scaling %d", m_ctrlValDefault.enableVeboxFp16Scaling);
+
     return MOS_STATUS_SUCCESS;
 }
 

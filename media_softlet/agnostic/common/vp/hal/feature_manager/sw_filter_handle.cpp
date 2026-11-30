@@ -856,6 +856,62 @@ bool vp::IsFp16G10SdrBt2020YuvInputCase(VpInterface &vpInterface, PVPHAL_SURFACE
     return bPlatformSupported && bBt2020YuvInput && bSdr && bFp16G10Output;
 }
 
+// Linear FP16 -> linear FP16 with the same color space, the same (linear) gamma and equivalent (or no) HDR
+// metadata needs no HDR processing, so it used to go to FC only. When scaling is needed, it can instead run on
+// VEBOX + SFC (FeatureParamCsc::isFp16VeboxSfc, VP_EXECUTE_CAPS::bFp16VeboxSfc). The HDR feature is not used:
+//   VEBOX: FP16 front end (1/125 gain, BT709->BT2020 CCM, PQ OETF) -> A16B16G16R16 BT2020 PQ,
+//   SFC:   scaling, PQ EOTF, BT2020->BT709 CCM, x125 gain -> FP16 scRGB.
+// The VEBOX -> SFC intermediate is unsigned 16 bit: the BT2020 gamut keeps the negative (out-of-BT709) scRGB
+// values and PQ keeps the precision over 0 .. 125. The round trip is an identity for scRGB inside BT2020.
+bool vp::IsFp16VeboxScalingCase(VpInterface &vpInterface, VP_PIPELINE_PARAMS &params, bool printLog)
+{
+    PVPHAL_SURFACE pSrc    = params.pSrc[0];
+    PVPHAL_SURFACE pTarget = params.pTarget[0];
+    auto           hwInterface = vpInterface.GetHwInterface();
+
+    if (!pSrc || !pTarget || !hwInterface || !hwInterface->m_vpPlatformInterface || !hwInterface->m_userFeatureControl)
+    {
+        return false;
+    }
+    if (!IS_RGB64_FLOAT_FORMAT(pSrc->Format) || !IS_RGB64_FLOAT_FORMAT(pTarget->Format))
+    {
+        return false;
+    }
+
+    // Default off (render / FC): FP16 -> FP16 on VEBOX + SFC still has corruption, enable only by debug regkey
+    // "VP Enable Vebox FP16 Scaling".
+    bool bPlatformSupported = hwInterface->m_vpPlatformInterface->IsVeboxFp16ScalingSupported() &&
+                              hwInterface->m_userFeatureControl->IsVeboxFp16ScalingEnabled();
+    bool bSfcDisabled       = hwInterface->m_userFeatureControl->IsSfcDisabled();
+    // VEBOX FP16 front end (isFp16Enable) is keyed on A16B16G16R16F input.
+    bool bFormatSupported   = pSrc->Format == Format_A16B16G16R16F;
+    bool bSingleLayer       = params.uSrcCount == 1 && params.uDstCount == 1;
+    bool bSameEncoding      = !pSrc->p3DLutParams &&
+                              IS_COLOR_SPACE_BT709_RGB(pSrc->ColorSpace) &&
+                              pSrc->ColorSpace == pTarget->ColorSpace &&
+                              pSrc->GammaType == pTarget->GammaType &&
+                              !VPHAL_GAMMA_IS_NONLINEAR(pSrc->GammaType);
+    // SFC FP16 output applies the PQ EOTF / CCM / gain only for G10 P709 output (FeatureParamCsc::isFullRgbG10P709).
+    bool bG10Output         = pTarget->pGamutParams && pTarget->pGamutParams->GammaValue == GAMMA_1P0;
+    bool bProgressive       = pSrc->SampleType == SAMPLE_PROGRESSIVE;
+    bool bNoRotation        = pSrc->Rotation == VPHAL_ROTATION_IDENTITY;
+    bool bScaling           = (pSrc->rcSrc.right - pSrc->rcSrc.left) != (pSrc->rcDst.right - pSrc->rcDst.left) ||
+                              (pSrc->rcSrc.bottom - pSrc->rcSrc.top) != (pSrc->rcDst.bottom - pSrc->rcDst.top);
+    bool bEquivalent        = bSameEncoding && IsHdrMetadataEquivalent(pSrc->pHDRParams, pTarget->pHDRParams);
+
+    bool bCase = bPlatformSupported && !bSfcDisabled && bFormatSupported && bSingleLayer && bSameEncoding &&
+                 bG10Output && bProgressive && bNoRotation && bScaling && bEquivalent;
+    if (printLog)
+    {
+        VP_PUBLIC_NORMALMESSAGE("FP16->FP16 vebox scaling check: %d (platform %d, sfcDisabled %d, format %d->%d, layers %d/%d, "
+            "colorspace %d->%d, gammatype %d->%d, G10 output %d, progressive %d, rotation %d, scaling %d, HDR metadata equivalent %d)",
+            bCase, bPlatformSupported, bSfcDisabled, pSrc->Format, pTarget->Format, params.uSrcCount, params.uDstCount,
+            pSrc->ColorSpace, pTarget->ColorSpace, pSrc->GammaType, pTarget->GammaType, bG10Output, bProgressive,
+            pSrc->Rotation, bScaling, bEquivalent);
+    }
+    return bCase;
+}
+
 bool SwFilterHdrHandler::IsFeatureEnabled(VP_PIPELINE_PARAMS &params, bool isInputSurf, int surfIndex, SwFilterPipeType pipeType)
 {
     VP_FUNC_CALL();

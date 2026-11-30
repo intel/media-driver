@@ -433,6 +433,15 @@ public:
         return true;
     }
 
+    //!
+    //! \brief    Whether linear FP16 -> linear FP16 scaling without HDR can run on VEBOX (FP16 front end, no 3DLut) + SFC
+    //!           (FP16 output with PQ EOTF / CCM / gain) instead of FC.
+    //!
+    virtual bool IsVeboxFp16ScalingSupported()
+    {
+        return false;
+    }
+
     virtual bool IsRenderMMCLimitationCheckNeeded()
     {
         return false;

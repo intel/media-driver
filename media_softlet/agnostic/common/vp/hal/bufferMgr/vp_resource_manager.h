@@ -64,7 +64,8 @@
                                !(_a.bDI) &&   \
                                !(_a.bQueryVariance) && \
                                !(_a.bIECP) && \
-                               !(_a.b3DlutOutput))
+                               !(_a.b3DlutOutput) && \
+                               !(_a.bFp16VeboxSfc))
 
 #define VP_NUM_FC_INTERMEDIA_SURFACES   2
 

@@ -995,6 +995,19 @@ MOS_STATUS VpVeboxCmdPacket::PacketInit(
     m_PacketCaps      = packetCaps;
     VP_RENDER_NORMALMESSAGE("m_PacketCaps %x", m_PacketCaps.value);
 
+    if (m_PacketCaps.bFp16VeboxSfc)
+    {
+        // FP16 -> FP16 on VEBOX + SFC: only the VEBOX FP16 front end (SetupVeboxFP16State: 1/125 gain,
+        // CCM BT709 -> BT2020, PQ OETF) is used. No HDR feature, no 3DLUT.
+        if (!IsVeboxFp16StateSupported())
+        {
+            VP_RENDER_ASSERTMESSAGE("bFp16VeboxSfc needs the VEBOX FP16 state.");
+            VP_RENDER_CHK_STATUS_RETURN(MOS_STATUS_INVALID_PARAMETER);
+        }
+        pRenderData->GetIECPParams().fp16Params.isActive = true;
+        VP_RENDER_NORMALMESSAGE("FP16 -> FP16 on VEBOX + SFC: VEBOX FP16 front end active.");
+    }
+
     VP_RENDER_CHK_STATUS_RETURN(Init());
     VP_RENDER_CHK_NULL_RETURN(m_allocator);
     VP_RENDER_CHK_NULL_RETURN(m_currentSurface);

@@ -167,6 +167,15 @@ VPHAL_CSPACE GetSfcInputColorSpace(VP_EXECUTE_CAPS &executeCaps, VPHAL_CSPACE in
 {
     VP_FUNC_CALL();
 
+    if (executeCaps.bFp16VeboxSfc)
+    {
+        // FP16 -> FP16 on VEBOX + SFC: the VEBOX FP16 front end converts scRGB to BT2020 PQ (BT2020 keeps the
+        // negative, out-of-BT709 scRGB values in the unsigned intermediate; PQ keeps the precision over 0 .. 125).
+        // The SFC FP16 stage then applies the PQ EOTF, CCM BT2020 -> BT709 and gain 125.
+        VP_PUBLIC_NORMALMESSAGE("FP16 -> FP16 on VEBOX + SFC, SFC input colorspace CSpace_BT2020_RGB");
+        return CSpace_BT2020_RGB;
+    }
+
     if (executeCaps.b3DlutOutput)
     {
         if (IS_RGB64_FLOAT_FORMAT(outputFormat))

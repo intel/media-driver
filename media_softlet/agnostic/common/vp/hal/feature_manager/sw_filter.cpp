@@ -189,6 +189,7 @@ MOS_STATUS SwFilterCsc::Configure(VP_PIPELINE_PARAMS &params, bool isInputSurf, 
     // it, the colorspace check only applied when pGamutParams is null (where the result was always false).
     m_Params.isFullRgbG10P709       = (surfOutput->pGamutParams ? surfOutput->pGamutParams->GammaValue == GAMMA_1P0 : false) &&
                                       surfOutput->ColorSpace == CSpace_sRGB;
+    m_Params.isFp16VeboxSfc         = isInputSurf && 0 == surfIndex && IsFp16VeboxScalingCase(m_vpInterface, params, true);
     // Alpha should be handled in input pipe to avoid alpha data lost from image.
     m_Params.pAlphaParams           = params.pCompAlpha;
     // formatForCUS will be set on demand in Policy::GetCSCExecutionCapsBT2020ToRGB.
@@ -235,6 +236,7 @@ MOS_STATUS SwFilterCsc::Configure(PVP_SURFACE surfInput, PVP_SURFACE surfOutput,
 
         m_Params.pAlphaParams = nullptr;
         m_Params.pIEFParams = nullptr;
+        m_Params.isFp16VeboxSfc = false;
 
         m_noNeedUpdate = true;
 
@@ -253,6 +255,7 @@ MOS_STATUS SwFilterCsc::Configure(PVP_SURFACE surfInput, PVP_SURFACE surfOutput,
         m_Params.output.chromaSiting                 = surfOutput->ChromaSiting;
         m_Params.pAlphaParams                        = nullptr;
         m_Params.pIEFParams                          = nullptr;
+        m_Params.isFp16VeboxSfc                      = false;
 
         m_noNeedUpdate = true;
 

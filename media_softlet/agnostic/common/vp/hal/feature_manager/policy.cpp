@@ -574,7 +574,17 @@ MOS_STATUS Policy::GetExecutionCapsForSingleFeature(FeatureType featureType, SwF
         else
         {
             di = swFilterPipe.GetSwFilter(FeatureTypeDi);
-            VP_PUBLIC_CHK_STATUS_RETURN(GetScalingExecutionCaps(feature, di != nullptr));
+            SwFilterCsc *csc = dynamic_cast<SwFilterCsc *>(swFilterPipe.GetSwFilter(FeatureTypeCsc));
+            if (csc && csc->GetSwFilterParams().isFp16VeboxSfc && nullptr == di)
+            {
+                // FP16 -> FP16 on VEBOX + SFC: the FP16 conversion back to scRGB is only on SFC, so keep SFC and
+                // scale beyond its native range on FC in a following pass, as for FP16 HDR scaling.
+                VP_PUBLIC_CHK_STATUS_RETURN(GetScalingExecutionCaps(feature, false, false, IsFullFP16G10P709Output(csc), true));
+            }
+            else
+            {
+                VP_PUBLIC_CHK_STATUS_RETURN(GetScalingExecutionCaps(feature, di != nullptr));
+            }
         }
         break;
     case FeatureTypeRotMir:
@@ -1232,6 +1242,23 @@ MOS_STATUS Policy::GetCSCExecutionCaps(SwFilter* feature, bool isCamPipeWithBaye
         bool veboxSupported = m_hwCaps.m_veboxHwEntry[cscParams->formatInput].inputSupported;
         bool sfcSupported = veboxSupported && m_hwCaps.m_sfcHwEntry[cscParams->formatInput].inputSupported;
 
+        if (cscParams->isFp16VeboxSfc && sfcSupported && !disableSfc)
+        {
+            // FP16 -> FP16 scaling w/o HDR on VEBOX + SFC (see IsFp16VeboxScalingCase). The CSC is SFC only, so that
+            // VEBOX + SFC is selected (bFp16VeboxSfc): VEBOX FP16 front end -> A16B16G16R16 BT2020 PQ, SFC back to scRGB.
+            VP_PUBLIC_NORMALMESSAGE("FP16->FP16 without hdr: VEBOX FP16 front end + SFC FP16 output. colorspace %d, gammatype %d",
+                cscParams->input.colorSpace,
+                cscParams->input.gammaType);
+            cscEngine->bEnabled     = 1;
+            cscEngine->SfcNeeded    = 1;
+            cscEngine->VeboxNeeded  = 0;
+            cscEngine->RenderNeeded = 0;
+            cscEngine->fcSupported  = 0;
+
+            PrintFeatureExecutionCaps(__FUNCTION__, *cscEngine);
+            return MOS_STATUS_SUCCESS;
+        }
+
         if (IS_RGB64_FLOAT_FORMAT(cscParams->formatInput) && IS_RGB64_FLOAT_FORMAT(cscParams->formatOutput) &&
             cscParams->input.gammaType == cscParams->output.gammaType)
         {
@@ -1430,7 +1457,7 @@ MOS_STATUS Policy::GetScalingExecutionCaps(SwFilter *feature, bool isDIEnabled)
     return MOS_STATUS_SUCCESS;
 }
 
-MOS_STATUS Policy::GetScalingExecutionCaps(SwFilter *feature, bool isHdrEnabled, bool isDIEnabled, bool isFullRgbG10P709Output)
+MOS_STATUS Policy::GetScalingExecutionCaps(SwFilter *feature, bool isHdrEnabled, bool isDIEnabled, bool isFullRgbG10P709Output, bool isFp16VeboxSfc)
 {
     VP_FUNC_CALL();
 
@@ -1732,8 +1759,8 @@ MOS_STATUS Policy::GetScalingExecutionCaps(SwFilter *feature, bool isHdrEnabled,
             // 80-nit FP16 gain are applied by the SFC FP16 output block only (SFC_STATE Fp16OutputEnable +
             // EOTF/CCM indirect state). FC has no equivalent, so falling back to render loses that
             // processing. Keep such cases on SFC regardless of ratio; scaling beyond SFC's native range
-            // is deferred to FC in a following pass.
-            bool isFp16HdrScaling = isHdrEnabled && isFullRgbG10P709Output;
+            // is deferred to FC in a following pass. Same for FP16 -> FP16 on VEBOX + SFC (isFp16VeboxSfc).
+            bool isFp16HdrScaling = (isHdrEnabled || isFp16VeboxSfc) && isFullRgbG10P709Output;
 
             if ((!isFp16HdrScaling && m_hwCaps.m_rules.sfcMultiPassSupport.scaling.enable &&
                 (OUT_OF_BOUNDS(fScaleX, fScaleMin2Pass, fScaleMax2Pass)          ||
@@ -1809,7 +1836,8 @@ MOS_STATUS Policy::GetScalingExecutionCaps(SwFilter *feature, bool isHdrEnabled,
                     }
                     else
                     {
-                        if (IS_RGB64_FLOAT_FORMAT(scalingParams->formatInput) && IS_RGB64_FLOAT_FORMAT(scalingParams->formatOutput) && !isHdrEnabled)
+                        if (IS_RGB64_FLOAT_FORMAT(scalingParams->formatInput) && IS_RGB64_FLOAT_FORMAT(scalingParams->formatOutput) &&
+                            !isHdrEnabled && !isFp16VeboxSfc)
                         {
                             VP_PUBLIC_NORMALMESSAGE("Always keep FC as fallback for FP16->FP16.");
                             scalingEngine->RenderNeeded = 1;
@@ -4332,9 +4360,16 @@ MOS_STATUS Policy::UpdateExeCaps(SwFilter* feature, VP_EXECUTE_CAPS& caps, Engin
         switch (featureType)
         {
         case FeatureTypeCsc:
+        {
             caps.bSfcCsc = 1;
+            SwFilterCsc *csc = dynamic_cast<SwFilterCsc *>(feature);
+            if (csc && csc->GetSwFilterParams().isFp16VeboxSfc)
+            {
+                caps.bFp16VeboxSfc = 1;
+            }
             feature->SetFeatureType(FeatureType(FEATURE_TYPE_EXECUTE(Csc, Sfc)));
             break;
+        }
         case FeatureTypeScaling:
             caps.bSfcScaling = 1;
             if (feature->GetFilterEngineCaps().sfc2PassScalingNeededX || feature->GetFilterEngineCaps().sfc2PassScalingNeededY)

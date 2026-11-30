@@ -1621,7 +1621,13 @@ MOS_STATUS GetVeboxOutputParams(VP_EXECUTE_CAPS &executeCaps, MOS_FORMAT inputFo
     // Vebox Chroma Co-Sited downsampleing is part of VEO. It only affects format of vebox output surface, but not
     // affect sfc input format, that's why different logic between GetSfcInputFormat and GetVeboxOutputParams.
     // Check DI first and downsampling to NV12 if possible to save bandwidth no matter IECP enabled or not.
-    if (executeCaps.b3DlutOutput)
+    if (executeCaps.bFp16VeboxSfc)
+    {
+        // FP16 -> FP16 on VEBOX + SFC: the VEBOX FP16 front end outputs BT2020 PQ.
+        veboxOutputFormat   = Format_A16B16G16R16;
+        veboxOutputTileType = inputTileType;
+    }
+    else if (executeCaps.b3DlutOutput)
     {
         if (IS_RGB64_FLOAT_FORMAT(outputFormat))  // SFC output FP16, YUV->ABGR16
         {
@@ -1690,6 +1696,11 @@ MOS_FORMAT GetSfcInputFormat(VP_EXECUTE_CAPS &executeCaps, MOS_FORMAT inputForma
     // affect sfc input format, that's why different logic between GetSfcInputFormat and GetVeboxOutputParams.
     // Check HDR case first, since 3DLUT output is fixed RGB32.
     // Then Check IECP, since IECP is done after DI, and the vebox downsampling not affect the vebox input.
+    if (executeCaps.bFp16VeboxSfc)
+    {
+        // FP16 -> FP16 on VEBOX + SFC: the VEBOX FP16 front end outputs BT2020 PQ.
+        return Format_A16B16G16R16;
+    }
     if (executeCaps.b3DlutOutput)
     {
         if (executeCaps.bFeCSC)

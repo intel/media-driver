@@ -193,6 +193,7 @@ struct _VP_EXECUTE_CAPS
             uint64_t bDV            : 1;
             uint64_t bRgbRgb3DLut   : 1;  // Standalone external RGB-to-RGB 3DLUT surface (no 1DLUT). A classification, NOT vendor tone mapping.
             uint64_t b3DlutOutput   : 1;
+            uint64_t bFp16VeboxSfc  : 1;  // FP16 -> FP16 w/o HDR: VEBOX FP16 front end (CCM BT709->BT2020, PQ) -> A16B16G16R16, SFC back to scRGB
             uint64_t bHdr33lutsize  : 1;
             uint64_t bLutCompound   : 1;  // Vebox LUT Compound (CSC + 1DLUT + 3DLUT) needed
             uint64_t bCappipe       : 1;
@@ -333,7 +334,7 @@ inline bool IsVeboxFeatureInuse(VP_EXECUTE_CAPS &caps)
 {
     return (caps.bVebox && (!caps.bSFC || caps.bDN || caps.bDI || caps.bIECP || caps.bSTE ||
             caps.bACE || caps.bTCC || caps.bBeCSC || caps.bQueryVariance || caps.bLACE || caps.bSTD ||
-            caps.bHDR3DLUT || caps.bDV));
+            caps.bHDR3DLUT || caps.bDV || caps.bFp16VeboxSfc));
 }
 
 #endif

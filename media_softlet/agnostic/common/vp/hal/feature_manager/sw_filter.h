@@ -421,6 +421,7 @@ struct FeatureParamCsc : public FeatureParam
     MOS_FORMAT          formatforCUS    = Format_None;            //!< Only valid when formatforCUS != Format_None for Chromaupsampling. To be cleared in SwFilterCsc::Configure
     FeatureParamCsc     *next           = nullptr;                //!< pointe to new/next generated CSC params
     bool                isFullRgbG10P709 = false;                  //!< whether output colorspace is DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709
+    bool                isFp16VeboxSfc   = false;                  //!< FP16 -> FP16 scaling w/o HDR on VEBOX FP16 front end + SFC FP16 output (see IsFp16VeboxScalingCase)
 };
 
 class SwFilterCsc : public SwFilter
@@ -909,6 +910,12 @@ struct FeatureParamHdr : public FeatureParam
 //!           IsSfcCscForFp16G10SdrYuvInputSupported(): no HDR / no VEBOX CGC, the SFC does the whole conversion.
 //!
 bool IsFp16G10SdrBt2020YuvInputCase(VpInterface &vpInterface, PVPHAL_SURFACE pSrc, PVPHAL_SURFACE pTarget);
+
+//!
+//! \brief   Whether a linear FP16 -> linear FP16 blt without HDR processing but with scaling should run on
+//!          VEBOX (FP16 front end) + SFC (FP16 output) instead of FC. Implemented in sw_filter_handle.cpp.
+//!
+bool IsFp16VeboxScalingCase(VpInterface &vpInterface, VP_PIPELINE_PARAMS &params, bool printLog);
 
 class SwFilterHdr : public SwFilter
 {

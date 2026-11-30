@@ -79,6 +79,7 @@ public:
         bool               decompForInterlacedSurfWaEnabled = false;
         bool               enableSFCLinearOutputByTileConvert = false;
         bool               fallbackScalingToRender8K          = false;
+        bool               enableVeboxFp16Scaling             = false;  //!< FP16 -> FP16 scaling w/o HDR on VEBOX + SFC (debug only, default FC)
         uint64_t           hybridMgrSubmitMode                = 0;
     };
 
@@ -235,6 +236,11 @@ public:
     bool IsFallbackScalingToRender8K()
     {
         return m_ctrlVal.fallbackScalingToRender8K;
+    }
+
+    bool IsVeboxFp16ScalingEnabled()
+    {
+        return m_ctrlVal.enableVeboxFp16Scaling;
     }
 
     MOS_STATUS SetClearVideoViewMode(bool mode)
