@@ -64,11 +64,9 @@ CodechalHwInterfaceNext::CodechalHwInterfaceNext(
 
     // Remove legacy mhw sub interfaces.
     m_cpInterface     = mhwInterfacesNext->m_cpInterface;
-    m_veboxInterface  = mhwInterfacesNext->m_veboxInterface;
     m_sfcInterface    = mhwInterfacesNext->m_sfcInterface;
     //Prevent double free
     mhwInterfacesNext->m_cpInterface    = nullptr;
-    mhwInterfacesNext->m_veboxInterface = nullptr;
     mhwInterfacesNext->m_sfcInterface   = nullptr;
 
     m_disableScalability = disableScalability;
@@ -93,13 +91,6 @@ CodechalHwInterfaceNext::~CodechalHwInterfaceNext()
             m_osInterface->pfnDeleteMhwCpInterface(m_cpInterface);
             m_cpInterface = nullptr;
         }
-    }
-
-    if (m_veboxInterface)
-    {
-        m_veboxInterface->DestroyHeap();
-        MOS_Delete(m_veboxInterface);
-        m_veboxInterface = nullptr;
     }
 
     if (m_sfcInterface)

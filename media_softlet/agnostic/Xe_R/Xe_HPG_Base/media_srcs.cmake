@@ -19,5 +19,7 @@
 # OTHER DEALINGS IN THE SOFTWARE.
 
 media_include_subdirectory(renderhal)
-media_include_subdirectory(vp)
 media_include_subdirectory(hw)
+if(XE_HPG OR XE_LPG)
+    media_include_subdirectory(vp)
+endif()

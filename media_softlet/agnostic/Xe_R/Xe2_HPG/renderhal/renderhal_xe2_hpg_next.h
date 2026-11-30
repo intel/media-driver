@@ -29,12 +29,14 @@
 #ifndef __RENDERHAL_XE2_HPG_NEXT_H__
 #define __RENDERHAL_XE2_HPG_NEXT_H__
 
-#include "renderhal_xe_hpg_base.h"
+#include "renderhal_platform_interface_next.h"
+#include "mhw_render_hwcmd_xe2_hpg_next.h"
+#include "mhw_state_heap_xe2_hpg.h"
 
-class XRenderHal_Interface_Xe2_Hpg_Next : public XRenderHal_Interface_Xe_Hpg_Base
+class XRenderHal_Interface_Xe2_Hpg_Next : public XRenderHal_Platform_Interface_Next
 {
 public:
-    XRenderHal_Interface_Xe2_Hpg_Next() : XRenderHal_Interface_Xe_Hpg_Base()
+    XRenderHal_Interface_Xe2_Hpg_Next()
     {
 
     }
@@ -106,6 +108,29 @@ public:
     {
         return 64;
     }
+
+    //! \brief      Get the size of Render Surface State Command
+    //! \return     size_t
+    //!             the size of render surface state command
+    virtual size_t GetSurfaceStateCmdSize() override;
+
+    //! \brief      Get the address of the ith Palette Data
+    //! \param      [in] i
+    //!             Index of the palette data
+    //! \return     void *
+    //!             address of the ith palette data table
+    virtual void *GetPaletteDataAddress(int i) override { return &m_paletteData[i]; }
+
+    //! \brief      Get the size of Binding Table State Command
+    //! \return     size_t
+    //!             the size of binding table state command
+    virtual size_t GetBTStateCmdSize() override { return mhw_state_heap_xe2_hpg::BINDING_TABLE_STATE_CMD::byteSize; }
+
+    MHW_SETPAR_DECL_HDR(CFE_STATE);
+
+protected:
+    mhw::render::xe2_hpg_next::Cmd::PALETTE_ENTRY_CMD
+        m_paletteData[RENDERHAL_PALETTE_MAX][RENDERHAL_PALETTE_ENTRIES_MAX];
 
 MEDIA_CLASS_DEFINE_END(XRenderHal_Interface_Xe2_Hpg_Next)
 };

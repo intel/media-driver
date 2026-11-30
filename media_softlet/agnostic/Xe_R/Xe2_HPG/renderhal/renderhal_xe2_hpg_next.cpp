@@ -421,3 +421,47 @@ MOS_STATUS XRenderHal_Interface_Xe2_Hpg_Next::SetupSurfaceState(
 
     return eStatus;
 }
+
+//! \brief      Get the size of Render Surface State Command
+//! \return     size_t
+//!             the size of render surface state command
+size_t XRenderHal_Interface_Xe2_Hpg_Next::GetSurfaceStateCmdSize()
+{
+    return MOS_ALIGN_CEIL( MOS_MAX(mhw_state_heap_xe2_hpg::RENDER_SURFACE_STATE_CMD::byteSize,
+                   mhw_state_heap_xe2_hpg::MEDIA_SURFACE_STATE_CMD::byteSize), MHW_SURFACE_STATE_ALIGN);
+}
+
+MHW_SETPAR_DECL_SRC(CFE_STATE, XRenderHal_Interface_Xe2_Hpg_Next)
+{
+    MHW_VFE_PARAMS* pVfeStateParams     = nullptr;
+    MHW_VFE_PARAMS_NEXT* paramsNext   = nullptr;
+    pVfeStateParams                     = nullptr;
+
+    MHW_RENDERHAL_CHK_NULL_RETURN(m_renderHal);
+    MHW_RENDERHAL_CHK_NULL_RETURN(m_renderHal->pHwCaps);
+    MHW_RENDERHAL_CHK_NULL_RETURN(m_renderHal->pRenderHalPltInterface);
+    MHW_RENDERHAL_CHK_NULL_RETURN(m_renderHal->pRenderHalPltInterface->GetVfeStateParameters());
+
+    pVfeStateParams     = m_renderHal->pRenderHalPltInterface->GetVfeStateParameters();
+    params.pKernelState = pVfeStateParams->pKernelState;
+
+    if (pVfeStateParams->pKernelState)
+    {
+        params.dwMaximumNumberofThreads = (pVfeStateParams->dwMaximumNumberofThreads) ? pVfeStateParams->dwMaximumNumberofThreads - 1 : pVfeStateParams->pKernelState->KernelParams.iThreadCount - 1;
+    }
+    else
+    {
+        params.dwMaximumNumberofThreads = (pVfeStateParams->dwMaximumNumberofThreads) ? pVfeStateParams->dwMaximumNumberofThreads - 1 : m_renderHal->pHwCaps->dwMaxThreads - 1;
+    }
+
+    paramsNext = dynamic_cast<MHW_VFE_PARAMS_NEXT*>(pVfeStateParams);
+    if (paramsNext != nullptr)
+    {
+        params.ScratchSpaceBuffer = paramsNext->scratchStateOffset >> 6;
+        params.FusedEuDispatch = paramsNext->bFusedEuDispatch ? false : true;  // disabled if DW3.FusedEuDispath = 1
+        params.NumberOfWalkers = paramsNext->numOfWalkers;
+        params.SingleSliceDispatchCcsMode = paramsNext->enableSingleSliceDispatchCcsMode;
+    }
+
+    return MOS_STATUS_SUCCESS;
+}

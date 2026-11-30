@@ -76,6 +76,9 @@ CodechalHwInterfaceNextXe_Xpm_Plus::CodechalHwInterfaceNextXe_Xpm_Plus(
     PrepareCmdSize(codecFunction);
     m_miInterface     = static_cast<MhwInterfacesPvc_Next*>(mhwInterfacesNext)->m_miInterface;
     m_renderInterface = static_cast<MhwInterfacesPvc_Next*>(mhwInterfacesNext)->m_renderInterface;
+    m_veboxInterface  = mhwInterfacesNext->m_veboxInterface;
+    //Prevent double free
+    mhwInterfacesNext->m_veboxInterface = nullptr;
 }
 
 CodechalHwInterfaceNextXe_Xpm_Plus::~CodechalHwInterfaceNextXe_Xpm_Plus()
@@ -83,5 +86,12 @@ CodechalHwInterfaceNextXe_Xpm_Plus::~CodechalHwInterfaceNextXe_Xpm_Plus()
     if (m_renderInterface != nullptr)
     {
         MOS_Delete(m_renderInterface);
+    }
+
+    if (m_veboxInterface)
+    {
+        m_veboxInterface->DestroyHeap();
+        MOS_Delete(m_veboxInterface);
+        m_veboxInterface = nullptr;
     }
 }

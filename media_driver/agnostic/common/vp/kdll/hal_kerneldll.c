@@ -72,11 +72,6 @@ const float g_cCSC_GrayIdentity[12] =
     0.0f,  0.0f, 0.0f, 128.0f
 };
 
-const char  *g_cInit_ComponentNames[] =
-{
-    IDR_VP_KERNEL_NAMES
-};
-
 #if _DEBUG || EMUL || VPHAL_LIB
 
 #ifndef VPHAL_LIB

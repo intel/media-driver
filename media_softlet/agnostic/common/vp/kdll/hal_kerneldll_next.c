@@ -55,6 +55,9 @@
 #include "vpkrnheader.h"  // IDR_VP_TOTAL_NUM_KERNELS
 #include "cm_fc_ld.h"
 
+// Component kernel name table (declared in hal_kerneldll_next.h)
+const char *g_cInit_ComponentNames[] = {IDR_VP_KERNEL_NAMES};
+
 // Undefine _DEBUG symbol for the remaining of the KDLL Release build
 #if _DEBUG == 2
 #undef _DEBUG

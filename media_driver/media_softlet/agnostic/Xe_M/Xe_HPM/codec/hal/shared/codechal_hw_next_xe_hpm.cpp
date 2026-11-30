@@ -65,6 +65,13 @@ CodechalHwInterfaceNextXe_Hpm::~CodechalHwInterfaceNextXe_Hpm()
     {
         MOS_Delete(m_renderInterface);
     }
+
+    if (m_veboxInterface)
+    {
+        m_veboxInterface->DestroyHeap();
+        MOS_Delete(m_veboxInterface);
+        m_veboxInterface = nullptr;
+    }
 }
 
 void CodechalHwInterfaceNextXe_Hpm::PrepareCmdSize(CODECHAL_FUNCTION codecFunction)
@@ -101,8 +108,10 @@ CodechalHwInterfaceNextXe_Hpm::CodechalHwInterfaceNextXe_Hpm(
     PrepareCmdSize(codecFunction);
     m_miInterface     = static_cast<MhwInterfacesDg2_Next*>(mhwInterfacesNext)->m_miInterface;
     m_renderInterface = static_cast<MhwInterfacesDg2_Next*>(mhwInterfacesNext)->m_renderInterface;
+    m_veboxInterface  = mhwInterfacesNext->m_veboxInterface;
     //prevent double free
     static_cast<MhwInterfacesDg2_Next *>(mhwInterfacesNext)->m_renderInterface = nullptr;
+    mhwInterfacesNext->m_veboxInterface = nullptr;
 }
 
 bool CodechalHwInterfaceNextXe_Hpm::UsesRenderEngine(CODECHAL_FUNCTION codecFunction, uint32_t standard)
