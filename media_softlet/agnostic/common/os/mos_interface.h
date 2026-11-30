@@ -968,22 +968,42 @@ public:
         uint64_t gmmExtDevice = 0);
 
     //!
+    //! \brief    Check whether a GMM resource usage has a valid cache policy entry
+    //! \details  [Resource Interface] Caller: MOS
+    //! \param    [in] gmmClientContext
+    //!           Handle of gmmClientContext (may be null)
+    //! \param    [in] gmmUsage
+    //!           Resource usage value defined in gmm
+    //! \param    [in] gmmExtDevice
+    //!           Gmm ext device handle, 0 if not used
+    //! \return   bool
+    //!           true if the usage is initialized in the cache policy table
+    //!
+    static bool IsCachePolicyUsageInitialized(
+        GMM_CLIENT_CONTEXT     *gmmClientContext,
+        GMM_RESOURCE_USAGE_TYPE gmmUsage,
+        uint64_t                gmmExtDevice = 0);
+
+    //!
     //! \brief    Get Cache Policy L1 Config
     //! \details  [Resource Interface] Get L1 Cache Config in GMM corresponding to the resource usage
     //!           Caller: HAL & MHW
     //!
-    //! \param    [in] streamState
-    //!           Handle of Os Stream State
+    //! \param    [in] gmmClientContext
+    //!           Handle of gmmClientContext
     //! \param    [in] mosUsage
     //!           Resource usage as index to the memory object table
     //!           If prociding unknown usage, default state will be returned
+    //! \param    [in] gmmExtDevice
+    //!           Gmm ext device handle, 0 if not used
     //!
     //! \return   uint8_t
     //!           The L1_Cache_Config got from MOS interface
-    //! 
+    //!
     static uint8_t GetCachePolicyL1Config(
-        MOS_STREAM_HANDLE streamState,
-        MOS_HW_RESOURCE_DEF mosUsage);
+        GMM_CLIENT_CONTEXT *gmmClientContext,
+        MOS_HW_RESOURCE_DEF mosUsage,
+        uint64_t            gmmExtDevice = 0);
 
     //!
     //! \brief    Get Reserved info from resource

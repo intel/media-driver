@@ -1463,6 +1463,15 @@ MEMORY_OBJECT_CONTROL_STATE MosInterface::GetGmmCachePolicyMemoryObject(
     }
 }
 
+bool MosInterface::IsCachePolicyUsageInitialized(
+    GMM_CLIENT_CONTEXT     *gmmClientContext,
+    GMM_RESOURCE_USAGE_TYPE gmmUsage,
+    uint64_t                gmmExtDevice)
+{
+    MOS_OS_FUNCTION_ENTER;
+    return gmmClientContext && gmmClientContext->GetCachePolicyElement(gmmUsage).Initialized;
+}
+
 MEMORY_OBJECT_CONTROL_STATE MosInterface::GetDefaultCachePolicyMemoryObject(
     GMM_CLIENT_CONTEXT *gmmClientContext,
     uint64_t gmmExtDevice)
@@ -1501,8 +1510,9 @@ MEMORY_OBJECT_CONTROL_STATE MosInterface::GetCachePolicyMemoryObject(
 }
 
 uint8_t MosInterface::GetCachePolicyL1Config(
-    MOS_STREAM_HANDLE streamState,
-    MOS_HW_RESOURCE_DEF mosUsage)
+    GMM_CLIENT_CONTEXT *gmmClientContext,
+    MOS_HW_RESOURCE_DEF mosUsage,
+    uint64_t            gmmExtDevice)
 {
     MOS_OS_FUNCTION_ENTER;
     return 0;

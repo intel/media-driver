@@ -787,7 +787,7 @@ typedef struct _MOS_INTERFACE
 
     uint8_t (* pfnCachePolicyGetL1Config) (
             MOS_HW_RESOURCE_DEF         Usage,
-            GMM_CLIENT_CONTEXT          *pGmmClientContext);
+            PMOS_INTERFACE              pOsInterface);
 
     MOS_STATUS (* pfnCreateGpuContext) (
         PMOS_INTERFACE              pOsInterface,
@@ -856,6 +856,7 @@ typedef struct _MOS_INTERFACE
     //!           MOS function pointer keeps the shared mi::Impl accessor free of a direct GMM
     //!           dependency and makes the GMM query mockable in ULT.
     MEMORY_OBJECT_CONTROL_STATE (* pfnGetGmmCachePolicyMemoryObject) (
+        PMOS_INTERFACE              pOsInterface,
         GMM_CLIENT_CONTEXT          *pGmmClientContext,
         GMM_RESOURCE_USAGE_TYPE     Usage);
 

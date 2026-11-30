@@ -6697,13 +6697,14 @@ MEMORY_OBJECT_CONTROL_STATE Mos_Specific_CachePolicyGetMemoryObject(
 //! \details  Get the L1 config for cache policy
 //! \param    MOS_HW_RESOURCE_DEF MosUsage
 //!           [in] HW resource
-//!           [in] Gmm client context
+//! \param    PMOS_INTERFACE pOsInterface
+//!           [in] OS interface
 //! \return   uint8_t
 //!           L1_CACHE_CONTROL
 //!
 uint8_t Mos_Specific_CachePolicyGetL1Config(
     MOS_HW_RESOURCE_DEF         MosUsage,
-    GMM_CLIENT_CONTEXT          *pGmmClientContext)
+    PMOS_INTERFACE              pOsInterface)
 {
     return 0;
 }

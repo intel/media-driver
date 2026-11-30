@@ -741,10 +741,10 @@ protected:
 #if !EMUL
         if (m_enableCsMocsGT || m_enableCsMocsMedia)
         {
-            GMM_CLIENT_CONTEXT *gmmClientContext = this->m_osItf->pfnGetGmmClientContext(this->m_osItf);
-            if (gmmClientContext && this->m_osItf->pfnGetGmmCachePolicyMemoryObject)
+            if (this->m_osItf->pfnGetGmmCachePolicyMemoryObject)
             {
-                m_csMocsMemCtrl = this->m_osItf->pfnGetGmmCachePolicyMemoryObject(gmmClientContext, GMM_RESOURCE_USAGE_COMMAND_STREAMER);
+                GMM_CLIENT_CONTEXT *gmmClientContext = this->m_osItf->pfnGetGmmClientContext(this->m_osItf);
+                m_csMocsMemCtrl = this->m_osItf->pfnGetGmmCachePolicyMemoryObject(this->m_osItf, gmmClientContext, GMM_RESOURCE_USAGE_COMMAND_STREAMER);
             }
         }
 #endif

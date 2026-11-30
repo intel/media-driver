@@ -892,7 +892,7 @@ MEMORY_OBJECT_CONTROL_STATE Mos_GetResourceCachePolicyMemoryObject(
         usage = MosInterface::GetGmmResourceUsageType(MOS_CODEC_RESOURCE_USAGE_BEGIN_CODEC);
     }
     if ((memObjCtrlState.DwordValue == 0) &&
-        (!gmmClientContext || !gmmClientContext->GetCachePolicyElement(usage).Initialized))
+        !MosInterface::IsCachePolicyUsageInitialized(gmmClientContext, usage, gmmExtDevice))
 #endif
     {
         memObjCtrlState = MosInterface::GetDefaultCachePolicyMemoryObject(gmmClientContext, gmmExtDevice);
