@@ -62,6 +62,9 @@ MOS_STATUS JpegBasicFeature::Update(void *params)
     m_jpegHuffmanTable = (PCODECHAL_DECODE_JPEG_HUFFMAN_TABLE)decodeParams->m_huffmanTable;
     m_jpegScanParams   = (CodecDecodeJpegScanParameter *)decodeParams->m_sliceParams;
     DECODE_CHK_NULL(m_jpegPicParams);
+    DECODE_CHK_NULL(m_jpegScanParams);
+    DECODE_CHK_COND(!CodecDecodeJpegScanParamsValid(*m_jpegPicParams, *m_jpegScanParams),
+        "Invalid JPEG scan parameters.");
 
     GetRenderTargetFormat(&m_destSurface.Format);
 

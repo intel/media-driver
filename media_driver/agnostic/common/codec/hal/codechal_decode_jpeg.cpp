@@ -440,6 +440,12 @@ MOS_STATUS CodechalDecodeJpeg::SetFrameStates()
 
     CODECHAL_DECODE_CHK_NULL_RETURN(m_jpegPicParams);
 
+    CODECHAL_DECODE_CHK_NULL_RETURN(m_jpegScanParams);
+    if (!CodecDecodeJpegScanParamsValid(*m_jpegPicParams, *m_jpegScanParams))
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
+
     CODECHAL_DECODE_CHK_STATUS_RETURN(CheckSupportedFormat(
         &m_decodeParams.m_destSurface->Format));
 
