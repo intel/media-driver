@@ -41,6 +41,7 @@ public:
                     AvcBasicFeature& basicFeature);
     virtual MOS_BUFFER *Allocate();
     virtual MOS_STATUS Resize(MOS_BUFFER* &buffer);
+    virtual bool IsAvailable(MOS_BUFFER* &buffer);
     virtual void Destroy(MOS_BUFFER* &buffer);
 protected:
     uint16_t m_picWidthInMB  = 0;
