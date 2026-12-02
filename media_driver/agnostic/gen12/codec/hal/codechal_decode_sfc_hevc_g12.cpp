@@ -65,107 +65,113 @@ CodechalHevcSfcStateG12::~CodechalHevcSfcStateG12()
 
 MOS_STATUS CodechalHevcSfcStateG12::AllocateResources()
 {
-    if (m_numBuffersAllocated < m_numPipe)
+    const uint64_t avsLineSize = ((uint64_t(m_inputFrameWidth) + 7) / 8) * 6 * MHW_SFC_CACHELINE_SIZE;
+    const uint64_t sfdLineSize = ((uint64_t(m_outputSurfaceRegion.m_width) + 9) / 10) * MHW_SFC_CACHELINE_SIZE;
+    const uint64_t avsTileSize = ((uint64_t(m_inputFrameHeight) + 7) / 8) * 6 * MHW_SFC_CACHELINE_SIZE * 2;
+    const uint64_t sfdTileSize = sfdLineSize * 2;
+    if (m_numPipe <= 0 || !avsLineSize || !sfdLineSize || !avsTileSize ||
+        avsLineSize > INT32_MAX - 4095 || sfdLineSize > INT32_MAX - 4095 ||
+        avsTileSize > INT32_MAX - 4095 || sfdTileSize > INT32_MAX - 4095)
     {
-        // Allocate AVS line buffer for input row store
-        if (m_resAvsLineBuffers)
-        {
-            for (int i = 0; i < m_numBuffersAllocated; i++)
-            {
-                m_osInterface->pfnFreeResource(m_osInterface, m_resAvsLineBuffers + i);
-            }
-            MOS_FreeMemory(m_resAvsLineBuffers);
-            m_resAvsLineBuffers = nullptr;
-        }
-        if (m_resAvsLineBuffers == nullptr)
-        {
-            m_resAvsLineBuffers = (MOS_RESOURCE *)MOS_AllocAndZeroMemory(sizeof(MOS_RESOURCE) * m_numPipe);
-            CODECHAL_HW_CHK_NULL_RETURN(m_resAvsLineBuffers);
-
-            MOS_ALLOC_GFXRES_PARAMS allocParams;
-            MOS_ZeroMemory(&allocParams, sizeof(MOS_ALLOC_GFXRES_PARAMS));
-            allocParams.Type = MOS_GFXRES_BUFFER;
-            allocParams.TileType = MOS_TILE_LINEAR;
-            allocParams.Format = Format_Buffer;
-            allocParams.dwBytes = MOS_ROUNDUP_DIVIDE(m_inputFrameWidth, 8) * 6 * MHW_SFC_CACHELINE_SIZE;
-            allocParams.pBufName = "SfcAvsLineBuffer";
-
-            for (int i = 0; i < m_numPipe; i++)
-            {
-                CODECHAL_HW_CHK_STATUS_RETURN(m_osInterface->pfnAllocateResource(
-                    m_osInterface,
-                    &allocParams,
-                    m_resAvsLineBuffers + i));
-            }
-        }
-
-        // Allocate SFD line buffer for output row store, needed for 420
-        if (m_resSfdLineBuffers)
-        {
-            for (int i = 0; i < m_numBuffersAllocated; i++)
-            {
-                m_osInterface->pfnFreeResource(m_osInterface, m_resSfdLineBuffers + i);
-            }
-            MOS_FreeMemory(m_resSfdLineBuffers);
-            m_resSfdLineBuffers = nullptr;
-        }
-        if (m_resSfdLineBuffers == nullptr)
-        {
-            m_resSfdLineBuffers = (MOS_RESOURCE *)MOS_AllocAndZeroMemory(sizeof(MOS_RESOURCE) * m_numPipe);
-            CODECHAL_HW_CHK_NULL_RETURN(m_resSfdLineBuffers);
-
-            MOS_ALLOC_GFXRES_PARAMS allocParams;
-            MOS_ZeroMemory(&allocParams, sizeof(MOS_ALLOC_GFXRES_PARAMS));
-            allocParams.Type = MOS_GFXRES_BUFFER;
-            allocParams.TileType = MOS_TILE_LINEAR;
-            allocParams.Format = Format_Buffer;
-            allocParams.dwBytes = MOS_ROUNDUP_DIVIDE(m_outputSurfaceRegion.m_width, 10) * MHW_SFC_CACHELINE_SIZE;
-            allocParams.pBufName = "SfcSfdLineBuffer";
-
-            for (int i = 0; i < m_numPipe; i++)
-            {
-                CODECHAL_HW_CHK_STATUS_RETURN(m_osInterface->pfnAllocateResource(
-                    m_osInterface,
-                    &allocParams,
-                    m_resSfdLineBuffers + i));
-            }
-        }
-        m_numBuffersAllocated = m_numPipe;
+        return MOS_STATUS_INVALID_PARAMETER;
     }
 
-    // Allocate IEF line buffer - no IEF for HCP SFC
-
-    // Allocate AVS line tile buffer for input column store
-    if (Mos_ResourceIsNull(&m_resAvsLineTileBuffer))
+    if (m_numBuffersAllocated < m_numPipe ||
+        m_avsLineBufferSize < avsLineSize || m_sfdLineBufferSize < sfdLineSize ||
+        m_avsLineTileBufferSize < avsTileSize || m_sfdLineTileBufferSize < sfdTileSize)
     {
-        MOS_ALLOC_GFXRES_PARAMS allocParams;
-        MOS_ZeroMemory(&allocParams, sizeof(MOS_ALLOC_GFXRES_PARAMS));
-        allocParams.Type     = MOS_GFXRES_BUFFER;
+        // Keep the current set usable until every replacement has been allocated.
+        const int numBuffers = MOS_MAX(m_numBuffersAllocated, m_numPipe);
+        const uint32_t avsBytes = MOS_MAX(m_avsLineBufferSize, uint32_t(avsLineSize));
+        const uint32_t sfdBytes = MOS_MAX(m_sfdLineBufferSize, uint32_t(sfdLineSize));
+        const uint32_t avsTileBytes = MOS_MAX(m_avsLineTileBufferSize, uint32_t(avsTileSize));
+        const uint32_t sfdTileBytes = MOS_MAX(m_sfdLineTileBufferSize, uint32_t(sfdTileSize));
+        MOS_RESOURCE *avsBuffers = (MOS_RESOURCE *)MOS_AllocAndZeroMemory(sizeof(MOS_RESOURCE) * numBuffers);
+        MOS_RESOURCE *sfdBuffers = (MOS_RESOURCE *)MOS_AllocAndZeroMemory(sizeof(MOS_RESOURCE) * numBuffers);
+        MOS_RESOURCE avsTile = {};
+        MOS_RESOURCE sfdTile = {};
+        auto freeResource = [&](MOS_RESOURCE *resource)
+        {
+            m_osInterface->pfnFreeResource(m_osInterface, resource);
+            // A failed BO allocation can leave its GMM description live.
+            if (resource->pGmmResInfo)
+            {
+                auto gmmContext = m_osInterface->pfnGetGmmClientContext(m_osInterface);
+                if (gmmContext)
+                {
+                    gmmContext->DestroyResInfoObject(resource->pGmmResInfo);
+                }
+                resource->pGmmResInfo = nullptr;
+            }
+        };
+        auto freeBuffers = [&](MOS_RESOURCE *buffers, int count)
+        {
+            if (buffers)
+            {
+                for (int i = 0; i < count; ++i)
+                {
+                    freeResource(buffers + i);
+                }
+                MOS_FreeMemory(buffers);
+            }
+        };
+        auto cleanup = [&]()
+        {
+            freeBuffers(avsBuffers, numBuffers);
+            freeBuffers(sfdBuffers, numBuffers);
+            freeResource(&avsTile);
+            freeResource(&sfdTile);
+        };
+        if (!avsBuffers || !sfdBuffers)
+        {
+            cleanup();
+            return MOS_STATUS_NO_SPACE;
+        }
+        MOS_ALLOC_GFXRES_PARAMS allocParams = {};
+        allocParams.Type = MOS_GFXRES_BUFFER;
         allocParams.TileType = MOS_TILE_LINEAR;
-        allocParams.Format   = Format_Buffer;
-        allocParams.dwBytes  = MOS_ROUNDUP_DIVIDE(m_inputFrameHeight, 8) * 6 * MHW_SFC_CACHELINE_SIZE * 2; //double for safe
-        allocParams.pBufName = "SfcAvsLineTileBuffer";
-
-        CODECHAL_DECODE_CHK_STATUS_RETURN(m_osInterface->pfnAllocateResource(
-            m_osInterface,
-            &allocParams,
-            &m_resAvsLineTileBuffer));
-    }
-    // Allocate SFD line tile buffer for output column store 
-    if (Mos_ResourceIsNull(&m_resSfdLineTileBuffer))
-    {
-        MOS_ALLOC_GFXRES_PARAMS allocParams;
-        MOS_ZeroMemory(&allocParams, sizeof(MOS_ALLOC_GFXRES_PARAMS));
-        allocParams.Type     = MOS_GFXRES_BUFFER;
-        allocParams.TileType = MOS_TILE_LINEAR;
-        allocParams.Format   = Format_Buffer;
-        allocParams.dwBytes  = MOS_ROUNDUP_DIVIDE(m_outputSurfaceRegion.m_width, 10) * MHW_SFC_CACHELINE_SIZE * 2; //double for safe
-        allocParams.pBufName = "SfcSfdLineTileBuffer";
-
-        CODECHAL_DECODE_CHK_STATUS_RETURN(m_osInterface->pfnAllocateResource(
-            m_osInterface,
-            &allocParams,
-            &m_resSfdLineTileBuffer));
+        allocParams.Format = Format_Buffer;
+        auto allocate = [&](MOS_RESOURCE *resource, uint32_t bytes, const char *name)
+        {
+            allocParams.dwBytes = bytes;
+            allocParams.pBufName = name;
+            return m_osInterface->pfnAllocateResource(m_osInterface, &allocParams, resource);
+        };
+        MOS_STATUS status = MOS_STATUS_SUCCESS;
+        for (int i = 0; i < numBuffers && status == MOS_STATUS_SUCCESS; ++i)
+        {
+            status = allocate(avsBuffers + i, avsBytes, "SfcAvsLineBuffer");
+            if (status == MOS_STATUS_SUCCESS)
+            {
+                status = allocate(sfdBuffers + i, sfdBytes, "SfcSfdLineBuffer");
+            }
+        }
+        if (status == MOS_STATUS_SUCCESS)
+        {
+            status = allocate(&avsTile, avsTileBytes, "SfcAvsLineTileBuffer");
+        }
+        if (status == MOS_STATUS_SUCCESS)
+        {
+            status = allocate(&sfdTile, sfdTileBytes, "SfcSfdLineTileBuffer");
+        }
+        if (status != MOS_STATUS_SUCCESS)
+        {
+            cleanup();
+            return status;
+        }
+        freeBuffers(m_resAvsLineBuffers, m_numBuffersAllocated);
+        freeBuffers(m_resSfdLineBuffers, m_numBuffersAllocated);
+        m_osInterface->pfnFreeResource(m_osInterface, &m_resAvsLineTileBuffer);
+        m_osInterface->pfnFreeResource(m_osInterface, &m_resSfdLineTileBuffer);
+        m_resAvsLineBuffers = avsBuffers;
+        m_resSfdLineBuffers = sfdBuffers;
+        m_resAvsLineTileBuffer = avsTile;
+        m_resSfdLineTileBuffer = sfdTile;
+        m_numBuffersAllocated = numBuffers;
+        m_avsLineBufferSize = avsBytes;
+        m_sfdLineBufferSize = sfdBytes;
+        m_avsLineTileBufferSize = avsTileBytes;
+        m_sfdLineTileBufferSize = sfdTileBytes;
     }
 
     //Initialize AVS parameters, try to do once
