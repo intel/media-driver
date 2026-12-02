@@ -137,6 +137,12 @@ namespace decode
                     DECODE_ASSERTMESSAGE("LMCS: Invalid APS set ID from App.\n");
                     return MOS_STATUS_INVALID_PARAMETER;
                 }
+                if (lmcsData->m_lmcsMinBinIdx >= vvcPicCodeCwBins ||
+                    lmcsData->m_lmcsDeltaMaxBinIdx >= vvcPicCodeCwBins ||
+                    lmcsData->m_lmcsMinBinIdx > vvcPicCodeCwBins - 1 - lmcsData->m_lmcsDeltaMaxBinIdx)
+                {
+                    return MOS_STATUS_INVALID_PARAMETER;
+                }
                 MOS_SecureMemcpy(&m_lmcsApsArray[lmcsData->m_apsAdaptationParameterSetId], sizeof(CodecVvcLmcsData), lmcsData, sizeof(CodecVvcLmcsData));
                 m_activeLmcsMask |= (1 << lmcsData->m_apsAdaptationParameterSetId);
                 m_lmcsReshaperReady &= ~(1 << lmcsData->m_apsAdaptationParameterSetId);//reset the flag to indicate reshape info not derived yet
