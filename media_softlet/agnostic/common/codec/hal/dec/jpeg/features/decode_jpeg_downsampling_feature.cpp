@@ -84,23 +84,32 @@ MOS_STATUS JpegDownSamplingFeature::Update(void* params)
         {
             DecodeProcessingParams procParams;
             MOS_ZeroMemory(&procParams, sizeof(DecodeProcessingParams));
+            uint32_t outputWidth  = jpegBasicFeature->m_jpegPicParams->m_frameWidth;
+            uint32_t outputHeight = jpegBasicFeature->m_jpegPicParams->m_frameHeight;
+            if (jpegBasicFeature->m_jpegPicParams->m_rotation == jpegRotation90 ||
+                jpegBasicFeature->m_jpegPicParams->m_rotation == jpegRotation270)
+            {
+                outputWidth  = jpegBasicFeature->m_jpegPicParams->m_frameHeight;
+                outputHeight = jpegBasicFeature->m_jpegPicParams->m_frameWidth;
+            }
             m_sfcInSurface.dwPitch    = MOS_ALIGN_CEIL(jpegBasicFeature->m_destSurface.dwWidth, CODECHAL_SURFACE_PITCH_ALIGNMENT);
             procParams.m_inputSurface = &m_sfcInSurface;
-            procParams.m_inputSurfaceRegion.m_width   = jpegBasicFeature->m_destSurface.dwWidth;
-            procParams.m_inputSurfaceRegion.m_height   = jpegBasicFeature->m_destSurface.dwHeight;
+            procParams.m_inputSurfaceRegion.m_width   = outputWidth;
+            procParams.m_inputSurfaceRegion.m_height  = outputHeight;
             procParams.m_inputSurface->OsResource     = jpegBasicFeature->m_destSurface.OsResource;
             procParams.m_outputSurface = &jpegBasicFeature->m_destSurface;
-            procParams.m_outputSurfaceRegion.m_width  = jpegBasicFeature->m_destSurface.dwWidth;
-            procParams.m_outputSurfaceRegion.m_height = jpegBasicFeature->m_destSurface.dwHeight;
+            procParams.m_outputSurfaceRegion.m_width  = outputWidth;
+            procParams.m_outputSurfaceRegion.m_height = outputHeight;
 
             decodeParams->m_procParams = &procParams;
 
-            DecodeDownSamplingFeature::Update(decodeParams);
+            MOS_STATUS status = DecodeDownSamplingFeature::Update(decodeParams);
             decodeParams->m_procParams = nullptr;    //to in case duplicate free.
+            DECODE_CHK_STATUS(status);
         }
         else
         {
-            DecodeDownSamplingFeature::Update(decodeParams);
+            DECODE_CHK_STATUS(DecodeDownSamplingFeature::Update(decodeParams));
         }
     }
     else
