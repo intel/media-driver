@@ -156,6 +156,7 @@ namespace decode
     protected:
         virtual MOS_STATUS SetRequiredBitstreamSize(uint32_t requiredSize) override;
         MOS_STATUS SetPictureStructs(CodechalDecodeParams *decodeParams);
+        MOS_STATUS ValidateFilmGrainOutput(MOS_SURFACE &surface);
         MOS_STATUS SetTileStructs();
         MOS_STATUS SetSegmentData(CodecAv1PicParams &picParams);
         MOS_STATUS GetDecodeTargetFormat(MOS_FORMAT &format);
