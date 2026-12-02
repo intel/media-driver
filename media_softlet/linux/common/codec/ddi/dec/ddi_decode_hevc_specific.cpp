@@ -247,6 +247,15 @@ VAStatus DdiDecodeHevc::ParsePicParams(
         return VA_STATUS_ERROR_INVALID_PARAMETER;
     }
 
+    // HEVC supports 16, 32 or 64 pixel coding tree blocks.
+    uint32_t ctbLog2SizeY = picParamBase->log2_min_luma_coding_block_size_minus3 +
+        picParamBase->log2_diff_max_min_luma_coding_block_size + 3;
+    if (picParamBase->log2_min_luma_coding_block_size_minus3 > 3 ||
+        ctbLog2SizeY < 4 || ctbLog2SizeY > 6)
+    {
+        return VA_STATUS_ERROR_INVALID_PARAMETER;
+    }
+
     SetupCodecPicture(
         mediaCtx,
         &m_decodeCtx->RTtbl,
