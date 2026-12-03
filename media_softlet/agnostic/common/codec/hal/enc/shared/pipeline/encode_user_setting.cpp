@@ -245,6 +245,12 @@ MOS_STATUS EncodePipeline::InitUserSetting(MediaUserSettingSharedPtr userSetting
         true);
     DeclareUserSettingKeyForDebug(
         userSettingPtr,
+        "Encode Recon Surface TileModeGMM Mask",
+        MediaUserSetting::Group::Sequence,
+        int32_t(0),
+        true);
+    DeclareUserSettingKeyForDebug(
+        userSettingPtr,
         "Media Encode Used VDBOX Number",
         MediaUserSetting::Group::Sequence,
         int32_t(1),

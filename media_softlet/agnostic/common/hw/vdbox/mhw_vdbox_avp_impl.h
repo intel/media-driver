@@ -80,6 +80,17 @@ public:
         return _MHW_CMD_DW_LOCATION(ReferenceFrameBufferBaseAddressAttributes) - dwLocationInCmd;
     }
 
+    //! \brief  Attribute of one reference frame of AVP_PIPE_BUF_ADDR_STATE
+    //! \details The default is the shared reference 0 attribute for every reference; platforms with
+    //!          per-reference attribute DWs override it.
+    //! \param   [in] cmd  the command being built
+    //! \param   [in] refIdx  reference frame index, equal to the HW reference number (0 is the intra-frame slot)
+    virtual typename cmd_t::MEMORYADDRESSATTRIBUTES_CMD &GetRefAttr(typename cmd_t::AVP_PIPE_BUF_ADDR_STATE_CMD &cmd, uint32_t refIdx)
+    {
+        MOS_UNUSED(refIdx);
+        return cmd.ReferenceFrameBufferBaseAddressAttributes;
+    }
+
     MOS_STATUS GetAvpBufSize(AvpBufferType bufferType, AvpBufferSizePar *avpBufSizeParam) override
     {
         MHW_FUNCTION_ENTER;
@@ -1049,7 +1060,8 @@ protected:
         resourceParams.dwLsbNum      = MHW_VDBOX_HCP_GENERAL_STATE_SHIFT;
         resourceParams.HwCommandType = MOS_MFX_PIPE_BUF_ADDR;
 
-        // Reference Picture Base Address. Only one control DW17 for all references
+        // Reference Picture Base Address. Only one control DW17 for all references, unless perRefSlotAttributes
+        // programs each reference attribute from its own reference
 
         bool firstRefPic = true;
 
@@ -1060,12 +1072,22 @@ protected:
             // Reference Picture Buffer
             if (!Mos_ResourceIsNull(params.refs[i]))
             {
-                MOS_SURFACE details = {};
+                MOS_SURFACE                                  details = {};
+                typename cmd_t::MEMORYADDRESSATTRIBUTES_CMD *refAttr = params.perRefSlotAttributes ?
+                    &GetRefAttr(cmd, i) : &cmd.ReferenceFrameBufferBaseAddressAttributes;
                 MOS_ZeroMemory(&details, sizeof(details));
                 details.Format = Format_Invalid;
                 MHW_MI_CHK_STATUS(this->m_osItf->pfnGetResourceInfo(this->m_osItf, params.refs[i], &details));
 
-                if (firstRefPic)
+                if (params.perRefSlotAttributes)
+                {
+                    refAttr->DW0.BaseAddressMemoryCompressionEnable = MmcEnabled(params.mmcStatePreDeblock);
+                    refAttr->DW0.CompressionType                    = MmcRcEnabled(params.mmcStatePreDeblock);
+                    refAttr->DW0.TileMode                           = MhwGetHwTileTypeWithOverride(
+                        details.TileType, details.TileModeGMM, details.bGMMTileEnabled,
+                        params.forceTile64ReconToTile4, params.overrideTileBToTile4);
+                }
+                else if (firstRefPic)
                 {
                     cmd.ReferenceFrameBufferBaseAddressAttributes.DW0.BaseAddressMemoryCompressionEnable = MmcEnabled(params.mmcStatePreDeblock);
                     cmd.ReferenceFrameBufferBaseAddressAttributes.DW0.CompressionType                    = MmcRcEnabled(params.mmcStatePreDeblock);
@@ -1082,7 +1104,7 @@ protected:
                 resourceParams.bIsWritable        = false;
                 resourceParams.dwSharedMocsOffset = 17 - resourceParams.dwLocationInCmd;
 
-                InitMocsParams(resourceParams, &cmd.ReferenceFrameBufferBaseAddressAttributes.DW0.Value, 1, 6);
+                InitMocsParams(resourceParams, &refAttr->DW0.Value, 1, 6);
 
                 // The per-reference attribute offset is for this reference only: use a copy, the buffers after the loop use resourceParams
                 MHW_RESOURCE_PARAMS refResourceParams = resourceParams;

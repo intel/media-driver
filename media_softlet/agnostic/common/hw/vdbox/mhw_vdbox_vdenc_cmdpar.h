@@ -204,6 +204,19 @@ struct _MHW_PAR_T(VDENC_SRC_SURFACE_STATE)
     uint8_t           vDirection                    = 0;
 };
 
+struct RefSurfaceSlotPar
+{
+    uint32_t          width       = 0;
+    uint32_t          height      = 0;
+    uint32_t          pitch       = 0;
+    uint32_t          uOffset     = 0;
+    uint32_t          vOffset     = 0;
+    MOS_TILE_TYPE     tileType    = MOS_TILE_X;
+    MOS_TILE_MODE_GMM tileModeGmm = MOS_TILE_LINEAR_GMM;
+    MOS_FORMAT        format      = Format_Any;
+    bool              gmmTileEn   = false;
+};
+
 struct _MHW_PAR_T(VDENC_REF_SURFACE_STATE)
 {
     uint32_t          width       = 0;
@@ -216,6 +229,10 @@ struct _MHW_PAR_T(VDENC_REF_SURFACE_STATE)
     MOS_FORMAT        format      = Format_Any;
     bool              gmmTileEn   = false;
     uint8_t           vDirection  = 0;
+
+    bool              perRefSlotAttributes = false;  //!< true: states 1..3 from refSlot[] per refSlotValidMask; false: copy of state 0
+    uint8_t           refSlotValidMask     = 0;      //!< bit k set: reference slot k is programmed (bit 0 FwdRef_0, bit 1 FwdRef_1, bit 2 FwdRef_2, bit 3 BwdRef_0)
+    RefSurfaceSlotPar refSlot[3];                    //!< refSlot[k - 1] describes reference slot k (FwdRef_1, FwdRef_2, BwdRef_0)
 };
 
 struct _MHW_PAR_T(VDENC_DS_REF_SURFACE_STATE)

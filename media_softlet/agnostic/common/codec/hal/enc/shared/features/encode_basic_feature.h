@@ -156,6 +156,7 @@ public:
     MOS_SURFACE                 m_rawSurface = {};                 //!< Pointer to MOS_SURFACE of raw surface
 #if (_DEBUG || _RELEASE_INTERNAL)
     int32_t                     m_rawSurfaceTileTypeReported = -1; //!< Last raw surface TileType reported, -1 if never
+    uint32_t                    m_reconSurfaceTileModeGmmMask = 0; //!< OR of (1 << TileModeGMM) over every recon surface received
 #endif
     MOS_SURFACE                 m_reconSurface = {};               //!< Pointer to MOS_SURFACE of reconstructed surface
     MOS_RESOURCE                m_resBitstreamBuffer = {};         //!< Pointer to MOS_SURFACE of bitstream surface

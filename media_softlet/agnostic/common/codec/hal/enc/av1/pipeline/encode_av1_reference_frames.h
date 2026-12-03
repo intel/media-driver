@@ -194,6 +194,24 @@ public:
     //!
     MOS_STATUS DumpInput(Av1VdencPipeline *pipeline);
 
+    //!
+    //! \brief  Fill the VDENC reference surface state fields of one reference slot from one surface
+    //! \param  [in] slot
+    //!         Reference slot index, 0 (FwdRef_0, the top-level fields) to 3 (BwdRef_0, refSlot[2])
+    //! \param  [in] surface
+    //!         Surface programmed at the VDENC_PIPE_BUF_ADDR_STATE address of the same slot
+    //! \param  [in, out] params
+    //!         VDENC_REF_SURFACE_STATE parameters
+    //! \return MOS_STATUS
+    //!         MOS_STATUS_SUCCESS if success, else fail reason
+    //!
+    MOS_STATUS SetSlotFields(
+        uint8_t                                                 slot,
+        const MOS_SURFACE                                      &surface,
+        mhw::vdbox::vdenc::_MHW_PAR_T(VDENC_REF_SURFACE_STATE) &params) const;
+
+    MHW_SETPAR_DECL_HDR(VDENC_REF_SURFACE_STATE);
+
     MHW_SETPAR_DECL_HDR(VDENC_PIPE_BUF_ADDR_STATE);
 
     MHW_SETPAR_DECL_HDR(VDENC_CMD2);

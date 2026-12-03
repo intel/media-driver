@@ -201,6 +201,21 @@ MOS_STATUS EncodeBasicFeature::Update(void *params)
         m_reconSurface     = *(encodeParams->psReconSurface);         // used by all except JPEG
         ENCODE_CHK_STATUS_RETURN(m_allocator->GetSurfaceInfo(&m_reconSurface));
         ENCODE_CHK_STATUS_RETURN(m_allocator->UpdateResourceUsageType(&m_reconSurface.OsResource, MOS_HW_RESOURCE_USAGE_ENCODE_OUTPUT_PICTURE));
+#if (_DEBUG || _RELEASE_INTERNAL)
+        if (m_reconSurface.TileModeGMM < MOS_TILE_UNSET_GMM)
+        {
+            uint32_t mask = m_reconSurfaceTileModeGmmMask | (1u << m_reconSurface.TileModeGMM);
+            if (mask != m_reconSurfaceTileModeGmmMask)
+            {
+                m_reconSurfaceTileModeGmmMask = mask;
+                ReportUserSettingForDebug(
+                    m_userSettingPtr,
+                    "Encode Recon Surface TileModeGMM Mask",
+                    (int32_t)mask,
+                    MediaUserSetting::Group::Sequence);
+            }
+        }
+#endif
     }
 
     if (encodeParams->pBSBuffer != nullptr)

@@ -1060,6 +1060,155 @@ bool Av1ReferenceFrames::CheckSegmentForPrimeFrame()
     return isMatched;
 }
 
+MOS_STATUS Av1ReferenceFrames::SetSlotFields(
+    uint8_t                                                 slot,
+    const MOS_SURFACE                                      &surface,
+    mhw::vdbox::vdenc::_MHW_PAR_T(VDENC_REF_SURFACE_STATE) &params) const
+{
+    ENCODE_CHK_NULL_RETURN(m_basicFeature);
+    ENCODE_CHK_NULL_RETURN(m_basicFeature->m_rawSurfaceToPak);
+    ENCODE_CHK_COND_RETURN(slot > 3, "ERROR - reference slot is invalid!");
+
+    const MOS_FORMAT reconFormat = m_basicFeature->m_reconSurface.Format;
+    const uint32_t   alignedRawH = MOS_ALIGN_CEIL(m_basicFeature->m_rawSurfaceToPak->dwHeight, 8);
+
+    mhw::vdbox::vdenc::RefSurfaceSlotPar slotPar = {};
+    slotPar.width       = m_basicFeature->m_oriFrameWidth;
+    slotPar.height      = m_basicFeature->m_oriFrameHeight;
+    slotPar.pitch       = surface.dwPitch;
+    slotPar.tileType    = surface.TileType;
+    slotPar.tileModeGmm = surface.TileModeGMM;
+    slotPar.format      = surface.Format;
+    slotPar.gmmTileEn   = surface.bGMMTileEnabled;
+    slotPar.uOffset     = surface.YoffsetForUplane;
+    slotPar.vOffset     = surface.YoffsetForVplane;
+
+    // For 10 bit case, app may still allocates NV12 buffer but with doubled width, need to change it to P010
+    if (m_basicFeature->m_is10Bit && slotPar.format == Format_NV12)
+    {
+        slotPar.format = Format_P010;
+    }
+
+    if (reconFormat == Format_Y410 || reconFormat == Format_444P || reconFormat == Format_AYUV)
+    {
+        // 4:4:4 pitch from the slot surface itself
+        slotPar.pitch   = (reconFormat == Format_Y410) ? surface.dwPitch / 2 : surface.dwPitch / 4;
+        slotPar.uOffset = alignedRawH;
+        slotPar.vOffset = alignedRawH << 1;
+    }
+    else if (reconFormat == Format_Y216 || reconFormat == Format_Y210 || reconFormat == Format_YUY2)
+    {
+        slotPar.uOffset = alignedRawH;
+        slotPar.vOffset = alignedRawH;
+    }
+
+    if (!m_basicFeature->m_disableTileBToTile4 && slotPar.tileType == MOS_TILE_B && slotPar.tileModeGmm == MOS_TILE_X_GMM)
+    {
+        slotPar.tileModeGmm = MOS_TILE_4_GMM;
+    }
+
+    if (m_basicFeature->ShouldForceReconTile64ToTile4(surface))
+    {
+        slotPar.tileModeGmm = MOS_TILE_4_GMM;
+    }
+
+    if (slot == 0)
+    {
+        params.width       = slotPar.width;
+        params.height      = slotPar.height;
+        params.pitch       = slotPar.pitch;
+        params.uOffset     = slotPar.uOffset;
+        params.vOffset     = slotPar.vOffset;
+        params.tileType    = slotPar.tileType;
+        params.tileModeGmm = slotPar.tileModeGmm;
+        params.format      = slotPar.format;
+        params.gmmTileEn   = slotPar.gmmTileEn;
+    }
+    else
+    {
+        params.refSlot[slot - 1] = slotPar;
+    }
+
+    return MOS_STATUS_SUCCESS;
+}
+
+MHW_SETPAR_DECL_SRC(VDENC_REF_SURFACE_STATE, Av1ReferenceFrames)
+{
+    ENCODE_FUNC_CALL();
+    ENCODE_CHK_NULL_RETURN(m_basicFeature);
+
+    auto picParams = m_basicFeature->m_av1PicParams;
+    ENCODE_CHK_NULL_RETURN(picParams);
+
+    params.perRefSlotAttributes = true;
+
+    if (AV1_KEY_OR_INRA_FRAME(picParams->PicFlags.fields.frame_type))
+    {
+        ENCODE_CHK_STATUS_RETURN(SetSlotFields(0, m_basicFeature->m_reconSurface, params));
+        params.refSlotValidMask = 0;
+
+        return MOS_STATUS_SUCCESS;
+    }
+
+    auto trackedBuf = m_basicFeature->m_trackedBuf;
+    ENCODE_CHK_NULL_RETURN(trackedBuf);
+
+    uint8_t fwdRefNum = 0, bwdRefNum = 0;
+    ENCODE_CHK_STATUS_RETURN(GetFwdBwdRefNum(fwdRefNum, bwdRefNum));
+
+    uint8_t refFlag = m_refFrameFlags;
+    ConsolidateRefFlag(refFlag, picParams);
+
+    // Same reference walk as VDENC_PIPE_BUF_ADDR_STATE, so state k describes address k
+    PMOS_SURFACE refSurfaces[av1NumInterRefFrames] = {};
+    uint8_t      j                                 = 0;
+    for (auto i = 0; i < av1NumInterRefFrames; i++)
+    {
+        if (refFlag & (AV1_ENCODE_GET_REF_FALG(i)))
+        {
+            PMOS_SURFACE refSurface = nullptr;
+            if (m_encUsePostCdefAsRef)
+            {
+                PCODEC_REF_LIST_AV1 refList = m_refList[picParams->RefFrameList[picParams->ref_frame_idx[i]].FrameIdx];
+                ENCODE_CHK_NULL_RETURN(refList);
+                refSurface = trackedBuf->GetSurface(m_encRefBufType, refList->ucScalingIdx);
+            }
+            else
+            {
+                refSurface = m_currRefPic[i];
+            }
+
+            if (refSurface == nullptr)
+            {
+                ENCODE_ASSERTMESSAGE("Null reference surface for VDENC_REF_SURFACE_STATE.");
+                return MOS_STATUS_INVALID_PARAMETER;
+            }
+
+            refSurfaces[j] = refSurface;
+            j++;
+        }
+    }
+
+    if (j != fwdRefNum + bwdRefNum)
+    {
+        ENCODE_ASSERTMESSAGE("The sum of forward reference frame number and backward reference frame number is incorrect.");
+
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
+
+    uint8_t refSlotValidMask = 0;
+    for (uint8_t k = 0; k < j; k++)
+    {
+        uint8_t slot = (k < fwdRefNum) ? k : 3;
+        ENCODE_CHK_STATUS_RETURN(SetSlotFields(slot, *refSurfaces[k], params));
+        refSlotValidMask |= (1 << slot);
+    }
+
+    params.refSlotValidMask = refSlotValidMask;
+
+    return MOS_STATUS_SUCCESS;
+}
+
 MHW_SETPAR_DECL_SRC(VDENC_PIPE_BUF_ADDR_STATE, Av1ReferenceFrames)
 {
     auto trackedBuf = m_basicFeature->m_trackedBuf;
