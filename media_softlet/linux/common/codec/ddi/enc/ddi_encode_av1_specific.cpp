@@ -436,6 +436,9 @@ VAStatus DdiEncodeAV1::ParseSeqParams(void *ptr)
     av1SeqParams->SeqFlags.fields.HierarchicalFlag = seqParams->reserved8b;
 #endif
     av1SeqParams->SeqFlags.fields.DisplayFormatSwizzle = NeedDisplayFormatSwizzle(m_encodeCtx->RTtbl.pCurrentRT);
+    // VA-API has no color range control: RGB input keeps the studio range output.
+    av1SeqParams->SeqFlags.fields.RGBInputStudioRange     = 0;
+    av1SeqParams->SeqFlags.fields.ConvertedYUVStudioRange = 1;
     return VA_STATUS_SUCCESS;
 }
 

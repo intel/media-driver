@@ -801,6 +801,8 @@ MHW_SETPAR_DECL_SRC(VDENC_PIPE_MODE_SELECT, HevcBasicFeature)
     params.bt2020RGB2YUV                         = m_hevcSeqParams->InputColorSpace == ECOLORSPACE_P2020;
     params.rgbInputStudioRange                   = params.bt2020RGB2YUV ? m_hevcSeqParams->RGBInputStudioRange : 0;
     params.convertedYUVStudioRange               = params.bt2020RGB2YUV ? m_hevcSeqParams->ConvertedYUVStudioRange : 0;
+    // RGB input: output range of the RGB->YUV CSC (0: full, 1: studio). Other inputs keep the default 1.
+    params.outputRangeControlCsc                 = IS_RGB32_FORMAT(m_rawSurface.Format) ? m_hevcSeqParams->ConvertedYUVStudioRange : 1;
 
     if (m_captureModeEnable)
     {

@@ -616,6 +616,9 @@ VAStatus DdiEncodeHevc::ParsePicParams(
 
     // Correct Input color space of Sequence parameter here
     hevcSeqParams->InputColorSpace                  = hevcPicParams->bDisplayFormatSwizzle ? ECOLORSPACE_P601 : ECOLORSPACE_P709;
+    // VA-API has no color range control: RGB input keeps the studio range output.
+    hevcSeqParams->RGBInputStudioRange              = 0;
+    hevcSeqParams->ConvertedYUVStudioRange          = 1;
 
     if (hevcPicParams->tiles_enabled_flag)
     {
