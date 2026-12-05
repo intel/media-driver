@@ -194,6 +194,11 @@ namespace decode
     {
         DECODE_FUNC_CALL()
 
+        if (m_vvcPicParams->m_phLmcsApsId >= vvcMaxLmcsNum)
+        {
+            return MOS_STATUS_INVALID_PARAMETER;
+        }
+
         int32_t reshapeLUTSize = 1 << (m_vvcPicParams->m_spsBitdepthMinus8 + 8);
         int32_t pwlFwdLUTsize = vvcPicCodeCwBins;
         int32_t pwlFwdBinLen = reshapeLUTSize / vvcPicCodeCwBins;
@@ -201,7 +206,15 @@ namespace decode
 
         CodecVvcLmcsData* lmcsData = &m_vvcBasicFeature->m_lmcsApsArray[m_vvcPicParams->m_phLmcsApsId];
         ApsLmcsReshapeInfo* sliceReshapeInfo = &m_vvcBasicFeature->m_lmcsReshaperInfo[m_vvcPicParams->m_phLmcsApsId];
+        if (lmcsData->m_lmcsMinBinIdx >= vvcPicCodeCwBins ||
+            lmcsData->m_lmcsDeltaMaxBinIdx >= vvcPicCodeCwBins ||
+            lmcsData->m_lmcsMinBinIdx > vvcPicCodeCwBins - 1 - lmcsData->m_lmcsDeltaMaxBinIdx)
+        {
+            return MOS_STATUS_INVALID_PARAMETER;
+        }
         uint32_t reshaperModelMaxBinIdx = vvcPicCodeCwBins - 1 - lmcsData->m_lmcsDeltaMaxBinIdx;
+
+        MOS_ZeroMemory(sliceReshapeInfo, sizeof(ApsLmcsReshapeInfo));
 
         for (int32_t i = 0; i < lmcsData->m_lmcsMinBinIdx; i++)
         {
@@ -211,7 +224,7 @@ namespace decode
         {
             sliceReshapeInfo->m_lmcsCW[i] = 0;
         }
-        for (auto i = lmcsData->m_lmcsMinBinIdx; i <= reshaperModelMaxBinIdx; i++)
+        for (uint32_t i = lmcsData->m_lmcsMinBinIdx; i <= reshaperModelMaxBinIdx; i++)
         {
             sliceReshapeInfo->m_lmcsCW[i] = (uint16_t)(lmcsData->m_lmcsDeltaCW[i] + (int32_t)initCW);
         }
@@ -548,7 +561,6 @@ namespace decode
         if (m_curSliceParams->m_longSliceFlags.m_fields.m_shLmcsUsedFlag &&
             !(m_vvcBasicFeature->m_lmcsReshaperReady & (1 << m_vvcPicParams->m_phLmcsApsId)))
         {
-            MOS_ZeroMemory(&m_vvcBasicFeature->m_lmcsReshaperInfo[m_vvcPicParams->m_phLmcsApsId], sizeof(ApsLmcsReshapeInfo));
             DECODE_CHK_STATUS(ConstructLmcsReshaper());
         }
 
