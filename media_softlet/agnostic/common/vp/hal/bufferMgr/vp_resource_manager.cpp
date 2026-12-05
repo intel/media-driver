@@ -2628,6 +2628,14 @@ MOS_STATUS VpResourceManager::AssignVeboxResource(VP_EXECUTE_CAPS& caps, VP_SURF
         VEBOX_SURFACES_CONFIG cfg(b60fpsDi, caps.bSFC, m_sameSamples, m_outOfBound, m_currentFrameIds.pastFrameAvailable,
             m_currentFrameIds.futureFrameAvailable, IsInterleaveFirstField(inputSurface->SampleType));
         auto it = m_veboxSurfaceConfigMap.find(cfg.value);
+        if (m_veboxSurfaceConfigMap.end() == it && cfg.pastFrameAvailable && cfg.futureFrameAvailable)
+        {
+            // Vebox DI only consumes current and past references. Apps (e.g. VLC D3D11 yadif/bob) may pass
+            // both past and future references, for which there is no dedicated config. Ignore the future one.
+            VP_PUBLIC_NORMALMESSAGE("No surface config with past and future reference (cfg.value = %d), ignore future reference.", cfg.value);
+            cfg.futureFrameAvailable = 0;
+            it = m_veboxSurfaceConfigMap.find(cfg.value);
+        }
         if (m_veboxSurfaceConfigMap.end() == it)
         {
             VP_PUBLIC_ASSERTMESSAGE("SurfaceConfig is invalid, cfg.value = %d", cfg.value);
