@@ -55,9 +55,16 @@ MOS_STATUS JpegDownSamplingPkt::InitSfcParams(VDBOX_SFC_PARAMS &sfcParams)
     JpegBasicFeature *jpegBasicFeature = dynamic_cast<JpegBasicFeature *>(m_basicFeature);
     DECODE_CHK_NULL(jpegBasicFeature);
     DECODE_CHK_STATUS(DecodeDownSamplingPkt::InitSfcParams(sfcParams));
-    //Align Jpeg sfc output surface size
-    sfcParams.output.surface->dwWidth  = jpegBasicFeature->m_destSurface.dwWidth;
-    sfcParams.output.surface->dwHeight = jpegBasicFeature->m_destSurface.dwHeight;
+    // Keep the output dimensions obtained from the allocated resource.
+    DECODE_CHK_NULL(sfcParams.output.surface);
+    if (sfcParams.output.rcDst.left < 0 || sfcParams.output.rcDst.top < 0 ||
+        sfcParams.output.rcDst.right <= sfcParams.output.rcDst.left ||
+        sfcParams.output.rcDst.bottom <= sfcParams.output.rcDst.top ||
+        (uint32_t)sfcParams.output.rcDst.right > sfcParams.output.surface->dwWidth ||
+        (uint32_t)sfcParams.output.rcDst.bottom > sfcParams.output.surface->dwHeight)
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
     sfcParams.videoParams.jpeg.jpegChromaType = (CodecDecodeJpegChromaType)jpegBasicFeature->m_jpegPicParams->m_chromaType;
     return MOS_STATUS_SUCCESS;
 }
