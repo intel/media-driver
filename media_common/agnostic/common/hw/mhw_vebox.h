@@ -214,12 +214,12 @@ typedef struct _MHW_VEBOX_3D_LUT
 {
     uint32_t    ArbitrationPriorityControl                  : 2;
     uint32_t    Lut3dEnable                                 : 1;
-    uint32_t    Lut3dSize                                   : 2;
+    uint32_t    Lut3dSize                                   : 3;  // 0=33, 1=17, 2=65, 3=45, 4=21 (generic size only), 5-7 invalid
     uint32_t    ChannelMappingSwapForLut3D                  : 1;
     uint32_t    InterpolationMethod                         : 1;
     uint32_t    Lut3DLoopingOrder                           : 1;  // 0=B-major(legacy), 1=R-major
     uint32_t    b3DLutTableMemoryReadAccumulationBufferDisable : 1; // 0=Enable, 1=Disable
-    uint32_t                                                : 23; // Reserved
+    uint32_t                                                : 22; // Reserved
 } MHW_VEBOX_3D_LUT, *PMHW_VEBOX_3D_LUT;
 
 typedef struct _MHW_VEBOX_FP16_INPUT

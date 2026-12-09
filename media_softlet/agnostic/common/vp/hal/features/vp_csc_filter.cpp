@@ -840,7 +840,14 @@ MOS_STATUS VpCscFilter::UpdateChromaSiting(VP_EXECUTE_CAPS vpExecuteCaps)
     {
         m_cscParams.input.chromaSiting = (CHROMA_SITING_HORZ_LEFT | CHROMA_SITING_VERT_CENTER);
     }
-    VPHAL_COLORPACK srcColorPack = VpHalDDIUtils::GetSurfaceColorPack(m_cscParams.formatInput);
+    // For LutCompound, formatInput is the 3DLUT output format while the input siting still describes
+    // the source stream that VEBOX upsamples, so derive the input color pack from formatforCUS on the
+    // VEBOX side. The SFC side consumes the 4:4:4 3DLUT output and keeps using formatInput.
+    bool            useCusFormat = vpExecuteCaps.bLutCompound &&
+                                   FeatureTypeCscOnVebox == m_cscParams.type &&
+                                   Format_None != m_cscParams.formatforCUS;
+    MOS_FORMAT      srcFormat    = useCusFormat ? m_cscParams.formatforCUS : m_cscParams.formatInput;
+    VPHAL_COLORPACK srcColorPack = VpHalDDIUtils::GetSurfaceColorPack(srcFormat);
     switch (srcColorPack)
     {
     case VPHAL_COLORPACK_422:
