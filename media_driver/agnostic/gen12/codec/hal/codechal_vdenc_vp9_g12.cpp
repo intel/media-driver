@@ -6370,6 +6370,11 @@ MOS_STATUS CodechalVdencVp9StateG12::SetDmemHuCVp9Prob()
     dmem->FrameCtrl.log2TileCols = m_vp9PicParams->log2_tile_columns;
 
     dmem->PrevFrameInfo = m_prevFrameInfo;
+    if (MEDIA_IS_WA(m_waTable, Wa_Vp9IntraAfterKeyFrameProb) &&
+        (m_vp9PicParams->PicFlags.fields.frame_type == CODEC_VP9_KEY_FRAME || m_vp9PicParams->PicFlags.fields.intra_only))
+    {
+        dmem->PrevFrameInfo.KeyFrame = 0;
+    }
 
     // For DyS CQP or BRC case, there is no Repak on last pass. So Repak flag is disabled here.
     // We also disable repak pass in TU7 speed mode usage for performance reasons.
