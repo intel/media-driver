@@ -1169,6 +1169,36 @@ MOS_STATUS CodechalDecodeVp9::SetFrameStates ()
     CODECHAL_DECODE_CHK_NULL_RETURN(m_vp9SegmentParams);
 
     m_destSurface   = *(m_decodeParams.m_destSurface);
+    CODECHAL_DECODE_CHK_NULL_RETURN(m_vp9PicParams);
+    CODECHAL_DECODE_CHK_STATUS_RETURN(CodecHalGetResourceInfo(m_osInterface, &m_destSurface));
+    uint32_t frameWidth  = MOS_ALIGN_CEIL(uint32_t(m_vp9PicParams->FrameWidthMinus1) + 1, CODEC_VP9_MIN_BLOCK_WIDTH);
+    uint32_t frameHeight = MOS_ALIGN_CEIL(uint32_t(m_vp9PicParams->FrameHeightMinus1) + 1, CODEC_VP9_MIN_BLOCK_WIDTH);
+    uint32_t bytesPerPixel = 0;
+    switch (m_destSurface.Format)
+    {
+    case Format_NV12: bytesPerPixel = 1; break;
+    case Format_P010:
+    case Format_P016:
+    case Format_YUY2: bytesPerPixel = 2; break;
+    case Format_Y210:
+    case Format_Y216:
+    case Format_AYUV:
+    case Format_Y410: bytesPerPixel = 4; break;
+    case Format_Y416: bytesPerPixel = 8; break;
+    default: return MOS_STATUS_INVALID_PARAMETER;
+    }
+    if (frameWidth > m_destSurface.dwWidth || frameHeight > m_destSurface.dwHeight ||
+        uint64_t(frameWidth) * bytesPerPixel > m_destSurface.dwPitch)
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
+    if ((m_destSurface.Format == Format_NV12 || m_destSurface.Format == Format_P010 ||
+         m_destSurface.Format == Format_P016) &&
+        (m_destSurface.UPlaneOffset.iYOffset <= 0 || frameHeight > (uint32_t)m_destSurface.UPlaneOffset.iYOffset))
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
+
     m_resDataBuffer = *(m_decodeParams.m_dataBuffer);
     if (m_decodeParams.m_coefProbBuffer)        // This is an optional buffer passed from App. To be removed once VP9 FF Decode Driver is mature.
     {
