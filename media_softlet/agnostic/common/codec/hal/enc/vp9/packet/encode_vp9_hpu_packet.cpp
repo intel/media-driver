@@ -603,6 +603,14 @@ MOS_STATUS Vp9HpuPkt::SetDmemBuffer() const
         !TargetUsage::isSpeed(vp9SeqParams->TargetUsage));
 
     dmem->PrevFrameInfo = m_basicFeature->m_prevFrameInfo;
+    // HuC uses coeff update factor 128 whenever the last frame is a key frame, but VP9 spec uses 112
+    // for any intra frame. HuC reads PrevFrameInfo.KeyFrame only for that factor, so hide it on intra frames.
+    auto waTable = m_osInterface == nullptr ? nullptr : m_osInterface->pfnGetWaTable(m_osInterface);
+    if (waTable && MEDIA_IS_WA(waTable, Wa_Vp9IntraAfterKeyFrameProb) &&
+        (vp9PicParams->PicFlags.fields.frame_type == CODEC_VP9_KEY_FRAME || vp9PicParams->PicFlags.fields.intra_only))
+    {
+        dmem->PrevFrameInfo.KeyFrame = 0;
+    }
     if (dmem->RePak && m_basicFeature->m_adaptiveRepakSupported)
     {
         MOS_SecureMemcpy(dmem->RePakThreshold,

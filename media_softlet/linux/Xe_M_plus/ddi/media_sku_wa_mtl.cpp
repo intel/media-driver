@@ -300,6 +300,9 @@ static bool InitMtlMediaWaExt(struct GfxDeviceInfo *devInfo,
 
     MEDIA_WR_WA(waTable, Wa_Vp9UnalignedHeight, 1);
 
+    // HuC VP9 prob adaptation picks the wrong coeff update factor for an intra frame after a key frame
+    MEDIA_WR_WA(waTable, Wa_Vp9IntraAfterKeyFrameProb, 1);
+
     MEDIA_WR_WA(waTable, Wa_AvcUnalignedHeight, 1);
 
     MEDIA_WR_WA(waTable, Wa_15013355402, 1);

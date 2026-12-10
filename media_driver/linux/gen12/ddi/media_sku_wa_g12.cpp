@@ -568,6 +568,9 @@ static bool InitAdlsMediaWa(struct GfxDeviceInfo* devInfo,
     MEDIA_WR_WA(waTable, WaDisableVPMmc, 0);
     MEDIA_WR_WA(waTable, WaDisableClearCCS, 1);
 
+    // HuC VP9 prob adaptation picks the wrong coeff update factor for an intra frame after a key frame
+    MEDIA_WR_WA(waTable, Wa_Vp9IntraAfterKeyFrameProb, 1);
+
     return true;
 }
 
@@ -619,6 +622,9 @@ static bool InitAdlpMediaWa(struct GfxDeviceInfo *devInfo,
     //ADL-P not need this
     MEDIA_WR_WA(waTable, Wa_1409820462, 0);
     MEDIA_WR_WA(waTable, WaDisableClearCCS, 1);
+
+    // HuC VP9 prob adaptation picks the wrong coeff update factor for an intra frame after a key frame
+    MEDIA_WR_WA(waTable, Wa_Vp9IntraAfterKeyFrameProb, 1);
 
     return true;
 }
@@ -676,6 +682,9 @@ static bool InitAdlnMediaWa(struct GfxDeviceInfo *devInfo,
     MEDIA_WR_WA(waTable, WaDisableCodecMmc, 0);
     MEDIA_WR_WA(waTable, WaDisableVPMmc, 0);
     MEDIA_WR_WA(waTable, WaDisableClearCCS, 1);
+
+    // HuC VP9 prob adaptation picks the wrong coeff update factor for an intra frame after a key frame
+    MEDIA_WR_WA(waTable, Wa_Vp9IntraAfterKeyFrameProb, 1);
 
     return true;
 }
