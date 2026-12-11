@@ -37,7 +37,7 @@ MOS_STATUS VvcPipeline::InitUserSetting(MediaUserSettingSharedPtr userSettingPtr
     // Regular user settings (non-debug)
     DeclareUserSettingKey(
         userSettingPtr,
-        "VVC Decode Mode",
+        __MEDIA_USER_FEATURE_VALUE_DECODE_VVC_MODE,
         MediaUserSetting::Group::Sequence,
         int32_t(0),
         true);

@@ -1,5 +1,5 @@
 /*
-* Copyright (c) 2009-2025, Intel Corporation
+* Copyright (c) 2009-2026, Intel Corporation
 *
 * Permission is hereby granted, free of charge, to any person obtaining a
 * copy of this software and associated documentation files (the "Software"),
@@ -33,6 +33,19 @@
 #include "mos_util_user_feature_keys_specific.h"
 
 #define __MEDIA_USER_FEATURE_VALUE_DECODE_LOCK_DISABLE                  "Disable Decode Lock"
+
+//!
+//! \brief Report keys for decode mode, shared by all OSes
+//!
+#define __MEDIA_USER_FEATURE_VALUE_DECODE_MPEG2_MODE                        "MPEG2 Decode Mode"
+#define __MEDIA_USER_FEATURE_VALUE_DECODE_VC1_MODE                          "VC1 Decode Mode"
+#define __MEDIA_USER_FEATURE_VALUE_DECODE_AVC_MODE                          "AVC Decode Mode"
+#define __MEDIA_USER_FEATURE_VALUE_DECODE_JPEG_MODE                         "JPEG Decode Mode"
+#define __MEDIA_USER_FEATURE_VALUE_DECODE_VP8_MODE                          "VP8 Decode Mode"
+#define __MEDIA_USER_FEATURE_VALUE_DECODE_HEVC_MODE                         "HEVC Decode Mode"
+#define __MEDIA_USER_FEATURE_VALUE_DECODE_VP9_MODE                          "VP9 Decode Mode"
+#define __MEDIA_USER_FEATURE_VALUE_DECODE_AV1_MODE                          "AV1 Decode Mode"
+#define __MEDIA_USER_FEATURE_VALUE_DECODE_VVC_MODE                          "VVC Decode Mode"
 
 //!
 //! \brief      User feature key for enabling MemNinja Release feature that uses counter value to determine mem leak

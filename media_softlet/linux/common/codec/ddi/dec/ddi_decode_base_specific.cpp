@@ -1,5 +1,5 @@
 /*
-* Copyright (c) 2022-2023, Intel Corporation
+* Copyright (c) 2022-2026, Intel Corporation
 *
 * Permission is hereby granted, free of charge, to any person obtaining a
 * copy of this software and associated documentation files (the "Software"),
@@ -1333,55 +1333,60 @@ void DdiDecodeBase::ReportDecodeMode(
 {
     DDI_CODEC_FUNC_ENTER;
 
-    PMOS_INTERFACE     osInterface = m_decodeCtx->pCodecHal ? m_decodeCtx->pCodecHal->GetOsInterface() : nullptr;
-    MOS_CONTEXT_HANDLE ctxHandle   = osInterface ? (MOS_CONTEXT_HANDLE)osInterface->pOsContext : nullptr;
-
-    MOS_USER_FEATURE_VALUE_WRITE_DATA userFeatureWriteData;
-    MOS_ZeroMemory(&userFeatureWriteData, sizeof(userFeatureWriteData));
-    userFeatureWriteData.Value.i32Data = wMode;
+    PMOS_INTERFACE osInterface   = m_decodeCtx->pCodecHal ? m_decodeCtx->pCodecHal->GetOsInterface() : nullptr;
+    uint32_t       valueId       = 0;
+    const char    *reportKeyName = nullptr;
     switch (wMode)
     {
     case CODECHAL_DECODE_MODE_MPEG2IDCT:
     case CODECHAL_DECODE_MODE_MPEG2VLD:
-        userFeatureWriteData.ValueID = __MEDIA_USER_FEATURE_VALUE_DECODE_MPEG2_MODE_ID;
-        MOS_UserFeature_WriteValues_ID(nullptr, &userFeatureWriteData, 1, ctxHandle);
+        valueId       = __MEDIA_USER_FEATURE_VALUE_DECODE_MPEG2_MODE_ID;
+        reportKeyName = __MEDIA_USER_FEATURE_VALUE_DECODE_MPEG2_MODE;
         break;
     case CODECHAL_DECODE_MODE_AVCVLD:
-        userFeatureWriteData.ValueID = __MEDIA_USER_FEATURE_VALUE_DECODE_AVC_MODE_ID;
-        MOS_UserFeature_WriteValues_ID(nullptr, &userFeatureWriteData, 1, ctxHandle);
+        valueId       = __MEDIA_USER_FEATURE_VALUE_DECODE_AVC_MODE_ID;
+        reportKeyName = __MEDIA_USER_FEATURE_VALUE_DECODE_AVC_MODE;
         break;
     case CODECHAL_DECODE_MODE_JPEG:
-        userFeatureWriteData.ValueID = __MEDIA_USER_FEATURE_VALUE_DECODE_JPEG_MODE_ID;
-        MOS_UserFeature_WriteValues_ID(nullptr, &userFeatureWriteData, 1, ctxHandle);
+        valueId       = __MEDIA_USER_FEATURE_VALUE_DECODE_JPEG_MODE_ID;
+        reportKeyName = __MEDIA_USER_FEATURE_VALUE_DECODE_JPEG_MODE;
         break;
     case CODECHAL_DECODE_MODE_VP8VLD:
-        userFeatureWriteData.ValueID = __MEDIA_USER_FEATURE_VALUE_DECODE_VP8_MODE_ID;
-        MOS_UserFeature_WriteValues_ID(nullptr, &userFeatureWriteData, 1, ctxHandle);
+        valueId       = __MEDIA_USER_FEATURE_VALUE_DECODE_VP8_MODE_ID;
+        reportKeyName = __MEDIA_USER_FEATURE_VALUE_DECODE_VP8_MODE;
         break;
     case CODECHAL_DECODE_MODE_HEVCVLD:
-        userFeatureWriteData.ValueID = __MEDIA_USER_FEATURE_VALUE_DECODE_HEVC_MODE_ID;
-        MOS_UserFeature_WriteValues_ID(nullptr, &userFeatureWriteData, 1, ctxHandle);
+        valueId       = __MEDIA_USER_FEATURE_VALUE_DECODE_HEVC_MODE_ID;
+        reportKeyName = __MEDIA_USER_FEATURE_VALUE_DECODE_HEVC_MODE;
         break;
     case CODECHAL_DECODE_MODE_VP9VLD:
-        userFeatureWriteData.ValueID = __MEDIA_USER_FEATURE_VALUE_DECODE_VP9_MODE_ID;
-        MOS_UserFeature_WriteValues_ID(nullptr, &userFeatureWriteData, 1, ctxHandle);
+        valueId       = __MEDIA_USER_FEATURE_VALUE_DECODE_VP9_MODE_ID;
+        reportKeyName = __MEDIA_USER_FEATURE_VALUE_DECODE_VP9_MODE;
         break;
     case CODECHAL_DECODE_MODE_AV1VLD:
-        userFeatureWriteData.ValueID = __MEDIA_USER_FEATURE_VALUE_DECODE_AV1_MODE_ID;
-        MOS_UserFeature_WriteValues_ID(nullptr, &userFeatureWriteData, 1, ctxHandle);
+        valueId       = __MEDIA_USER_FEATURE_VALUE_DECODE_AV1_MODE_ID;
+        reportKeyName = __MEDIA_USER_FEATURE_VALUE_DECODE_AV1_MODE;
         break;
     case CODECHAL_DECODE_MODE_VVCVLD:
-        userFeatureWriteData.ValueID = __MEDIA_USER_FEATURE_VALUE_DECODE_VVC_MODE_ID;
-        MOS_UserFeature_WriteValues_ID(nullptr, &userFeatureWriteData, 1, ctxHandle);
+        valueId       = __MEDIA_USER_FEATURE_VALUE_DECODE_VVC_MODE_ID;
+        reportKeyName = __MEDIA_USER_FEATURE_VALUE_DECODE_VVC_MODE;
         break;
     default:
         break;
+    }
+
+    if (reportKeyName != nullptr)
+    {
+        // The decode pipeline declares the decode mode as a report key.
+        MediaUserSettingSharedPtr userSettingPtr =
+            (osInterface && osInterface->pfnGetUserSettingInstance) ? osInterface->pfnGetUserSettingInstance(osInterface) : nullptr;
+        ReportUserSetting(userSettingPtr, reportKeyName, int32_t(wMode), MediaUserSetting::Group::Sequence);
     }
 #if MOS_EVENT_TRACE_DUMP_SUPPORTED
     {
         DECODE_EVENTDATA_VA_FEATURE_REPORTMODE eventData;
         eventData.wMode = (uint32_t)wMode;
-        eventData.ValueID = userFeatureWriteData.ValueID;
+        eventData.ValueID = valueId;
         MOS_TraceEvent(EVENT_DECODE_FEATURE_DECODEMODE_REPORTVA, EVENT_TYPE_INFO, &eventData, sizeof(eventData), NULL, 0);
     }
 #endif

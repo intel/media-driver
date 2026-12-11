@@ -33,7 +33,7 @@ MOS_STATUS Av1Pipeline::InitUserSetting(MediaUserSettingSharedPtr userSettingPtr
     DECODE_CHK_STATUS(DecodePipeline::InitUserSetting(userSettingPtr));
     DeclareUserSettingKey(
         userSettingPtr,
-        "AV1 Decode Mode",
+        __MEDIA_USER_FEATURE_VALUE_DECODE_AV1_MODE,
         MediaUserSetting::Group::Sequence,
         int32_t(0),
         true);

@@ -1,5 +1,5 @@
 /*
-* Copyright (c) 2022, Intel Corporation
+* Copyright (c) 2022-2026, Intel Corporation
 *
 * Permission is hereby granted, free of charge, to any person obtaining a
 * copy of this software and associated documentation files (the "Software"),
@@ -33,7 +33,7 @@ MOS_STATUS AvcPipeline::InitUserSetting(MediaUserSettingSharedPtr userSettingPtr
     DECODE_CHK_STATUS(DecodePipeline::InitUserSetting(userSettingPtr));
     DeclareUserSettingKey(
         userSettingPtr,
-        "AVC Decode Mode",
+        __MEDIA_USER_FEATURE_VALUE_DECODE_AVC_MODE,
         MediaUserSetting::Group::Sequence,
         int32_t(0),
         true);
