@@ -2366,6 +2366,10 @@ MOS_STATUS HevcVdencPkt::AddAllCmds_HCP_PAK_INSERT_OBJECT_BRC(PMOS_COMMAND_BUFFE
             m_pictureStatesSize +
             (m_sliceStatesSize * m_basicFeature->m_numSlices);
 
+        // Upper DWORD zeroing of the 64 bit metadata fields in PrepareHWMetaData
+        commandBufferSize += m_miItf->MHW_GETSIZE_F(MI_STORE_DATA_IMM)() *
+            (ENCODE_METADATA_UPPER_DWORD_FRAME_COUNT + ENCODE_METADATA_UPPER_DWORD_SUBREGION_COUNT * m_basicFeature->m_numSlices);
+
         // 4K align since allocation is in chunks of 4K bytes.
         commandBufferSize = MOS_ALIGN_CEIL(commandBufferSize, CODECHAL_PAGE_SIZE);
 
@@ -2381,6 +2385,10 @@ MOS_STATUS HevcVdencPkt::AddAllCmds_HCP_PAK_INSERT_OBJECT_BRC(PMOS_COMMAND_BUFFE
             requestedPatchListSize =
                 m_picturePatchListSize +
                 (m_slicePatchListSize * m_basicFeature->m_numSlices);
+
+            // Upper DWORD zeroing of the 64 bit metadata fields in PrepareHWMetaData
+            requestedPatchListSize += PATCH_LIST_COMMAND(mhw::mi::Itf::MI_STORE_DATA_IMM_CMD) *
+                (ENCODE_METADATA_UPPER_DWORD_FRAME_COUNT + ENCODE_METADATA_UPPER_DWORD_SUBREGION_COUNT * m_basicFeature->m_numSlices);
 
             // Multi pipes are sharing one patchlist
             requestedPatchListSize *= m_pipeline->GetPipeNum();
@@ -2642,6 +2650,34 @@ MOS_STATUS HevcVdencPkt::AddAllCmds_HCP_PAK_INSERT_OBJECT_BRC(PMOS_COMMAND_BUFFE
         auto &storeDataParams            = m_miItf->MHW_GETPAR_F(MI_STORE_DATA_IMM)();
         storeDataParams                  = {};
         storeDataParams.pOsResource      = m_basicFeature->m_resMetadataBuffer;
+
+        // Every field the resolved metadata layout declares as a 64 bit integer is filled
+        // below with a 32 bit command: MI_STORE_DATA_IMM, MI_STORE_REGISTER_MEM and
+        // MI_COPY_MEM_MEM all move a single DWORD, and MI_ATOMIC is issued with a 4 byte
+        // operand. Nothing writes the upper DWORD of any of them, so it keeps whatever the
+        // caller's metadata buffer already held. That is only safe while the buffer arrives
+        // zeroed, which is not something the caller owes us - D3D12 guarantees zero
+        // initialised memory for committed resources but not for placed ones, so a buffer
+        // sited on a reused heap can present a non zero upper half. The caller then reads,
+        // for example, an EncodeErrorFlags of 0x43B4000000000000 instead of NO_ERROR, or a
+        // written subregion count in the billions that it turns straight into an allocation.
+        // Zero each upper DWORD explicitly so the field means what it says regardless.
+        auto xZeroUpperDword = [&](uint32_t fieldOffset) {
+            storeDataParams.dwResourceOffset = fieldOffset + (uint32_t)sizeof(uint32_t);
+            storeDataParams.dwValue          = 0;
+            return m_miItf->MHW_ADDCMD_F(MI_STORE_DATA_IMM)(cmdBuffer);
+        };
+
+        ENCODE_CHK_STATUS_RETURN(xZeroUpperDword(resourceOffset.dwEncodeErrorFlags));
+        ENCODE_CHK_STATUS_RETURN(xZeroUpperDword(resourceOffset.dwWrittenSubregionsCount));
+        ENCODE_CHK_STATUS_RETURN(xZeroUpperDword(resourceOffset.dwEncodedBitstreamWrittenBytesCount));
+        ENCODE_CHK_STATUS_RETURN(xZeroUpperDword(resourceOffset.dwEncodeStats + resourceOffset.dwAverageQP));
+        ENCODE_CHK_STATUS_RETURN(xZeroUpperDword(resourceOffset.dwEncodeStats + resourceOffset.dwIntraCodingUnitsCount));
+        ENCODE_CHK_STATUS_RETURN(xZeroUpperDword(resourceOffset.dwEncodeStats + resourceOffset.dwInterCodingUnitsCount));
+        ENCODE_CHK_STATUS_RETURN(xZeroUpperDword(resourceOffset.dwEncodeStats + resourceOffset.dwSkipCodingUnitsCount));
+        ENCODE_CHK_STATUS_RETURN(xZeroUpperDword(resourceOffset.dwEncodeStats + resourceOffset.dwAverageMotionEstimationXDirection));
+        ENCODE_CHK_STATUS_RETURN(xZeroUpperDword(resourceOffset.dwEncodeStats + resourceOffset.dwAverageMotionEstimationYDirection));
+
         storeDataParams.dwResourceOffset = resourceOffset.dwEncodeErrorFlags;
         storeDataParams.dwValue          = 0;
         ENCODE_CHK_STATUS_RETURN(m_miItf->MHW_ADDCMD_F(MI_STORE_DATA_IMM)(cmdBuffer));
@@ -2658,6 +2694,11 @@ MOS_STATUS HevcVdencPkt::AddAllCmds_HCP_PAK_INSERT_OBJECT_BRC(PMOS_COMMAND_BUFFE
         for (uint16_t slcCount = 0; slcCount < m_basicFeature->m_numSlices; slcCount++)
         {
             uint32_t subRegionStartOffset = resourceOffset.dwMetaDataSize + slcCount * resourceOffset.dwMetaDataSubRegionSize;
+
+            // Same 64 bit fields, same 32 bit writes - see the note above.
+            ENCODE_CHK_STATUS_RETURN(xZeroUpperDword(subRegionStartOffset + resourceOffset.dwbSize));
+            ENCODE_CHK_STATUS_RETURN(xZeroUpperDword(subRegionStartOffset + resourceOffset.dwbStartOffset));
+            ENCODE_CHK_STATUS_RETURN(xZeroUpperDword(subRegionStartOffset + resourceOffset.dwbHeaderSize));
 
             storeDataParams.dwResourceOffset = subRegionStartOffset + resourceOffset.dwbStartOffset;
             storeDataParams.dwValue          = 0;

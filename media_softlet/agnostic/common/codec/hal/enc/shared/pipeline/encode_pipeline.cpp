@@ -418,6 +418,9 @@ MOS_STATUS EncodePipeline::ReportErrorFlag(PMOS_RESOURCE pMetadataBuffer,
 
     basicFeature->m_metaDataOffset.dwMetaDataSize = size;
     m_packetUtilities->AddStoreDataImmCmd(&cmdBuffer, pMetadataBuffer, offset, flag);
+    // EncodeErrorFlags is UINT64 in the DDI; a 32 bit store leaves its upper DWORD
+    // holding whatever the caller's buffer had, so clear it as well.
+    m_packetUtilities->AddStoreDataImmCmd(&cmdBuffer, pMetadataBuffer, offset + sizeof(uint32_t), 0);
     ENCODE_CHK_STATUS_RETURN(m_scalability->ReturnCmdBuffer(&cmdBuffer));
     ENCODE_CHK_STATUS_RETURN(m_scalability->SubmitCmdBuffer(&cmdBuffer));
     return MOS_STATUS_SUCCESS;

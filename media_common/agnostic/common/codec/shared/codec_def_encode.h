@@ -104,6 +104,12 @@ struct MetaDataOffset
     uint32_t dwPostFeatueSize    = 0;
 };
 
+// The fields located by MetaDataOffset are UINT64 in the DDI, but the packets fill
+// them with 32 bit MI commands, so each packet also stores 0 to their upper DWORDs:
+// 9 in the frame header and encode statistics block, 3 per subregion.
+constexpr uint32_t ENCODE_METADATA_UPPER_DWORD_FRAME_COUNT     = 9;
+constexpr uint32_t ENCODE_METADATA_UPPER_DWORD_SUBREGION_COUNT = 3;
+
 //!
 //! \struct CodecEncodeTfPreRunParams
 //! \brief  [AV1 TF] Next-anchor pre-run request: run the next TF anchor's downscale/ME/MC

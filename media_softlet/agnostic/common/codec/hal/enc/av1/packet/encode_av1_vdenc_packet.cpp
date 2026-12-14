@@ -1157,6 +1157,10 @@ namespace encode{
             m_pictureStatesSize +
             (m_tileStatesSize * tileNum);
 
+        // Upper DWORD zeroing of the 64 bit metadata fields in PrepareHWMetaData
+        commandBufferSize += m_miItf->MHW_GETSIZE_F(MI_STORE_DATA_IMM)() *
+            (ENCODE_METADATA_UPPER_DWORD_FRAME_COUNT + ENCODE_METADATA_UPPER_DWORD_SUBREGION_COUNT * tileNum);
+
         // 4K align since allocation is in chunks of 4K bytes.
         commandBufferSize = MOS_ALIGN_CEIL(commandBufferSize, CODECHAL_PAGE_SIZE);
 
@@ -1176,6 +1180,10 @@ namespace encode{
             requestedPatchListSize =
                 m_picturePatchListSize +
                 (m_tilePatchListSize * tileNum);
+
+            // Upper DWORD zeroing of the 64 bit metadata fields in PrepareHWMetaData
+            requestedPatchListSize += PATCH_LIST_COMMAND(mhw::mi::Itf::MI_STORE_DATA_IMM_CMD) *
+                (ENCODE_METADATA_UPPER_DWORD_FRAME_COUNT + ENCODE_METADATA_UPPER_DWORD_SUBREGION_COUNT * tileNum);
         }
 
         return requestedPatchListSize;
@@ -1963,6 +1971,18 @@ namespace encode{
             storeDataParams.dwValue          = 0;
             ENCODE_CHK_STATUS_RETURN(m_miItf->MHW_ADDCMD_F(MI_STORE_DATA_IMM)(cmdBuffer));
 
+            // Same UINT64 fields filled by 32 bit writes - see PrepareHWMetaDataFromDriver.
+            const uint32_t subregionFields[ENCODE_METADATA_UPPER_DWORD_SUBREGION_COUNT] = {
+                resourceOffset.dwbSize,
+                resourceOffset.dwbStartOffset,
+                resourceOffset.dwbHeaderSize};
+            storeDataParams.dwValue = 0;
+            for (uint32_t fieldOffset : subregionFields)
+            {
+                storeDataParams.dwResourceOffset = frameSubregionOffset + fieldOffset + sizeof(uint32_t);
+                ENCODE_CHK_STATUS_RETURN(m_miItf->MHW_ADDCMD_F(MI_STORE_DATA_IMM)(cmdBuffer));
+            }
+
             //count for fame bytescount
             ENCODE_CHK_STATUS_RETURN(CalAtomic(m_basicFeature->m_resMetadataBuffer, resourceOffset.dwEncodedBitstreamWrittenBytesCount, tileRecordBuffer, tileIdx * sizeof(PakHwTileSizeRecord) + 2 * sizeof(uint32_t), mhw::mi::MHW_MI_ATOMIC_ADD, cmdBuffer));
         }
@@ -2040,6 +2060,29 @@ namespace encode{
         storeDataParams.dwResourceOffset = resourceOffset.dwWrittenSubregionsCount;
         storeDataParams.dwValue          = tileNum;  //frame subregion num
         ENCODE_CHK_STATUS_RETURN(m_miItf->MHW_ADDCMD_F(MI_STORE_DATA_IMM)(cmdBuffer));
+
+        // Every frame level field in MetaDataOffset is UINT64 in the DDI, but this packet
+        // fills each one with a single DWORD (MI_STORE_DATA_IMM, MI_STORE_REGISTER_MEM,
+        // MI_COPY_MEM_MEM, 32 bit MI_ATOMIC), so the upper half keeps whatever the
+        // caller's buffer had. D3D12 does not zero placed resources, so clear the upper
+        // halves here. The two halves are disjoint, so the order against the lower half
+        // writes elsewhere in this frame does not matter.
+        const uint32_t frameFields[ENCODE_METADATA_UPPER_DWORD_FRAME_COUNT] = {
+            resourceOffset.dwEncodeErrorFlags,
+            resourceOffset.dwWrittenSubregionsCount,
+            resourceOffset.dwEncodedBitstreamWrittenBytesCount,
+            resourceOffset.dwEncodeStats + resourceOffset.dwAverageQP,
+            resourceOffset.dwEncodeStats + resourceOffset.dwIntraCodingUnitsCount,
+            resourceOffset.dwEncodeStats + resourceOffset.dwInterCodingUnitsCount,
+            resourceOffset.dwEncodeStats + resourceOffset.dwSkipCodingUnitsCount,
+            resourceOffset.dwEncodeStats + resourceOffset.dwAverageMotionEstimationXDirection,
+            resourceOffset.dwEncodeStats + resourceOffset.dwAverageMotionEstimationYDirection};
+        storeDataParams.dwValue = 0;
+        for (uint32_t fieldOffset : frameFields)
+        {
+            storeDataParams.dwResourceOffset = fieldOffset + sizeof(uint32_t);
+            ENCODE_CHK_STATUS_RETURN(m_miItf->MHW_ADDCMD_F(MI_STORE_DATA_IMM)(cmdBuffer));
+        }
 
         PMOS_RESOURCE           previewMetadataBuffer = nullptr;
         MOS_ALLOC_GFXRES_PARAMS allocParams;

@@ -669,6 +669,10 @@ namespace encode {
         }
         else
         {
+            // Report 0 rather than leave the field holding the caller's buffer content.
+            m_dwOffset = resourceOffset.dwEncodeStats + resourceOffset.dwAverageQP;
+            m_dwValue  = 0;
+            SETPAR_AND_ADDCMD(MI_STORE_DATA_IMM, m_miItf, cmdBuffer);
             ENCODE_NORMALMESSAGE("RC mode is temporarily not supported");
         }
 
@@ -997,6 +1001,28 @@ namespace encode {
         m_dwValue  = 0;
         SETPAR_AND_ADDCMD(MI_STORE_DATA_IMM, m_miItf, cmdBuffer);
 
+        // Every field written above is UINT64 in the DDI, but each store moves one DWORD,
+        // so the upper half keeps whatever the caller's buffer had. D3D12 does not zero
+        // placed resources, so clear the upper halves explicitly. The two halves are
+        // disjoint, so the order against the stores above does not matter.
+        const uint32_t frameFields[ENCODE_METADATA_UPPER_DWORD_FRAME_COUNT] = {
+            resourceOffset.dwEncodeErrorFlags,
+            resourceOffset.dwWrittenSubregionsCount,
+            resourceOffset.dwEncodedBitstreamWrittenBytesCount,
+            resourceOffset.dwEncodeStats + resourceOffset.dwAverageQP,
+            resourceOffset.dwEncodeStats + resourceOffset.dwIntraCodingUnitsCount,
+            resourceOffset.dwEncodeStats + resourceOffset.dwInterCodingUnitsCount,
+            resourceOffset.dwEncodeStats + resourceOffset.dwSkipCodingUnitsCount,
+            resourceOffset.dwEncodeStats + resourceOffset.dwAverageMotionEstimationXDirection,
+            resourceOffset.dwEncodeStats + resourceOffset.dwAverageMotionEstimationYDirection};
+        m_pResource = presMetadataBuffer;
+        m_dwValue   = 0;
+        for (uint32_t fieldOffset : frameFields)
+        {
+            m_dwOffset = fieldOffset + sizeof(uint32_t);
+            SETPAR_AND_ADDCMD(MI_STORE_DATA_IMM, m_miItf, cmdBuffer);
+        }
+
         return MOS_STATUS_SUCCESS;
     }
 
@@ -1033,6 +1059,18 @@ namespace encode {
         m_dwOffset  = subRegionSartOffset + resourceOffset.dwbSize;
         m_dwValue   = mmioRegisters->mfcBitstreamBytecountSliceRegOffset;
         SETPAR_AND_ADDCMD(MI_STORE_REGISTER_MEM, m_miItf, cmdBuffer);
+
+        // Same UINT64 fields filled by 32 bit stores - see PrepareHWMetaData.
+        const uint32_t subregionFields[ENCODE_METADATA_UPPER_DWORD_SUBREGION_COUNT] = {
+            resourceOffset.dwbSize,
+            resourceOffset.dwbStartOffset,
+            resourceOffset.dwbHeaderSize};
+        m_dwValue = 0;
+        for (uint32_t fieldOffset : subregionFields)
+        {
+            m_dwOffset = subRegionSartOffset + fieldOffset + sizeof(uint32_t);
+            SETPAR_AND_ADDCMD(MI_STORE_DATA_IMM, m_miItf, cmdBuffer);
+        }
 
         return MOS_STATUS_SUCCESS;
     }
@@ -1197,6 +1235,10 @@ namespace encode {
             m_basicFeature->m_extraPictureStatesSize   +
             (m_sliceStatesSize * m_basicFeature->m_numSlices);
 
+        // Upper DWORD zeroing of the 64 bit metadata fields, plus the non CQP AverageQP store
+        commandBufferSize += m_miItf->MHW_GETSIZE_F(MI_STORE_DATA_IMM)() *
+            (ENCODE_METADATA_UPPER_DWORD_FRAME_COUNT + 1 + ENCODE_METADATA_UPPER_DWORD_SUBREGION_COUNT * m_basicFeature->m_numSlices);
+
         if (m_pipeline->IsSingleTaskPhaseSupported())
         {
             commandBufferSize *= m_pipeline->GetPassNum();
@@ -1217,6 +1259,10 @@ namespace encode {
             requestedPatchListSize =
             m_picturePatchListSize +
             (m_slicePatchListSize * m_basicFeature->m_numSlices);
+
+            // Upper DWORD zeroing of the 64 bit metadata fields, plus the non CQP AverageQP store
+            requestedPatchListSize += PATCH_LIST_COMMAND(mhw::mi::Itf::MI_STORE_DATA_IMM_CMD) *
+                (ENCODE_METADATA_UPPER_DWORD_FRAME_COUNT + 1 + ENCODE_METADATA_UPPER_DWORD_SUBREGION_COUNT * m_basicFeature->m_numSlices);
 
             if (m_pipeline->IsSingleTaskPhaseSupported())
             {
