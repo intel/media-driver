@@ -1357,6 +1357,7 @@ MOS_STATUS XRenderHal_Platform_Interface_Next::SendComputeWalker(
     MHW_RENDERHAL_CHK_NULL_RETURN(pRenderHal);
     MHW_RENDERHAL_CHK_NULL_RETURN(pCmdBuffer);
     MHW_RENDERHAL_CHK_NULL_RETURN(pGpGpuWalkerParams);
+    MHW_RENDERHAL_CHK_NULL_RETURN(m_renderHal);
     MHW_RENDERHAL_CHK_NULL_RETURN(pRenderHal->pStateHeap);
     MHW_RENDERHAL_CHK_NULL_RETURN(pRenderHal->pStateHeap->pKernelAllocation);
 
