@@ -140,6 +140,27 @@ struct _MHW_PAR_T(MFX_PIPE_MODE_SELECT)
     bool     vc1OddFrameHeight                              = false;
     uint32_t mediaSoftResetCounterPer1000Clocks             = 0;
     bool     sliceSizeStreamout32bit                        = false;
+    bool     refSeparateMemAttrEnable                       = false;  //!< Motion comp reference separate memory attribute enable
+};
+
+//!
+//! \brief    Surface state of one reference slot, used when the reference pictures
+//!           are described separately (refSeparateMemAttrEnable)
+//!
+struct MfxRefSlotSurfaceState
+{
+    uint8_t           surfaceId         = 0;
+    uint32_t          width             = 0;
+    uint32_t          height            = 0;
+    uint32_t          tilemode          = 0;
+    uint32_t          surfacePitch      = 0;
+    uint32_t          compressionFormat = 0;
+    uint8_t           interleaveChroma  = 0;
+    uint32_t          surfaceFormat     = 0;
+    uint32_t          yOffsetForUCb     = 0;
+    uint32_t          yOffsetForVCr     = 0;
+    PMOS_SURFACE      psSurface         = nullptr;
+    MOS_MEMCOMP_STATE mmcState          = MOS_MEMCOMP_DISABLED;
 };
 
 struct _MHW_PAR_T(MFX_SURFACE_STATE)
@@ -157,6 +178,10 @@ struct _MHW_PAR_T(MFX_SURFACE_STATE)
     PMOS_SURFACE psSurface         = nullptr;
     uint32_t     uvPlaneAlignment  = 0;
     MOS_MEMCOMP_STATE mmcState     = MOS_MEMCOMP_DISABLED;
+
+    bool                   refSeparateMemAttrEnable = false;  //!< Describe each reference slot by its own surface state
+    uint8_t                numRefSlotSurfaceStates  = 0;      //!< Number of valid entries in refSlotSurfaceStates
+    MfxRefSlotSurfaceState refSlotSurfaceStates[CODEC_MAX_NUM_REF_FRAME];  //!< Surface state of reference slot i
 
     __MHW_VDBOX_MFX_WRAPPER_EXT(MFX_SURFACE_STATE_EXT);
 };
@@ -183,6 +208,7 @@ struct _MHW_PAR_T(MFX_PIPE_BUF_ADDR_STATE)
     PMOS_RESOURCE     presMacroblockIldbStreamOutBuffer2           = nullptr;
     PMOS_RESOURCE *   references                                   = nullptr;
     MOS_MEMCOMP_STATE Ps4xDsSurfMmcState                           = MOS_MEMCOMP_DISABLED;
+    bool              refSeparateMemAttrEnable                     = false;                // Program the memory attribute of each reference slot separately
 
     __MHW_VDBOX_MFX_WRAPPER_EXT(MFX_PIPE_BUF_ADDR_STATE_EXT);
 };

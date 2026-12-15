@@ -138,6 +138,9 @@ public:
     CodechalOcaDumper();
     virtual ~CodechalOcaDumper();
 
+    CodechalOcaDumper(const CodechalOcaDumper &) = delete;
+    CodechalOcaDumper &operator=(const CodechalOcaDumper &) = delete;
+
     void AllocateBufferSize(uint32_t allocSize);
 
     void SetAvcDecodeParam(
