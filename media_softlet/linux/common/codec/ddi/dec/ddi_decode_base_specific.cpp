@@ -1380,7 +1380,7 @@ void DdiDecodeBase::ReportDecodeMode(
         // The decode pipeline declares the decode mode as a report key.
         MediaUserSettingSharedPtr userSettingPtr =
             (osInterface && osInterface->pfnGetUserSettingInstance) ? osInterface->pfnGetUserSettingInstance(osInterface) : nullptr;
-        ReportUserSetting(userSettingPtr, reportKeyName, int32_t(wMode), MediaUserSetting::Group::Sequence);
+        ReportUserSetting(std::move(userSettingPtr), reportKeyName, int32_t(wMode), MediaUserSetting::Group::Sequence);
     }
 #if MOS_EVENT_TRACE_DUMP_SUPPORTED
     {
