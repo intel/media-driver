@@ -71,6 +71,7 @@
 #include "media_libva_interface_next.h"
 #include "media_interfaces_hwinfo_device.h"
 #include "media_libva_caps_next.h"
+#include "media_version.h"
 
 #define BO_BUSY_TIMEOUT_LIMIT 100
 

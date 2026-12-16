@@ -223,5 +223,6 @@ if (NOT DEFINED GIT_COMMIT)
     )
 endif()
 
-add_definitions(-DMEDIA_VERSION="${MEDIA_VERSION}")
-add_definitions(-DMEDIA_VERSION_DETAILS="${GIT_COMMIT}")
+# Only the files that use MEDIA_VERSION include this header, so a new build
+# number rebuilds those files only, and ccache can serve all the others.
+configure_file(${MEDIA_DRIVER_ROOT}/linux/common/ddi/media_version.h.in ${CMAKE_BINARY_DIR}/media_version.h @ONLY)

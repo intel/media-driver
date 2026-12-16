@@ -33,6 +33,7 @@
 #include "media_libva_interface_next.h"
 #include "media_capstable_specific.h"
 #include "media_libva_caps_next.h"
+#include "media_version.h"
 
 VAStatus MediaLibvaInterface::LoadFunction(VADriverContextP ctx)
 {
