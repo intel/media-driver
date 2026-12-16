@@ -91,6 +91,16 @@ public:
         return cmd.ReferenceFrameBufferBaseAddressAttributes;
     }
 
+    //! \brief  Whether each reference slot of AVP_PIPE_BUF_ADDR_STATE gets its own attributes
+    //! \details true: slot i tile mode, MOCS and compression come from refs[i], written to GetRefAttr(i).
+    //!          false (default): one shared reference attribute, tile mode from the first non-null
+    //!          reference and MOCS from the last one. A platform that returns true must also override
+    //!          GetRefAttr and GetRefAttrDwOffset.
+    virtual bool PerRefSlotAttributes() const
+    {
+        return false;
+    }
+
     MOS_STATUS GetAvpBufSize(AvpBufferType bufferType, AvpBufferSizePar *avpBufSizeParam) override
     {
         MHW_FUNCTION_ENTER;
@@ -1060,10 +1070,11 @@ protected:
         resourceParams.dwLsbNum      = MHW_VDBOX_HCP_GENERAL_STATE_SHIFT;
         resourceParams.HwCommandType = MOS_MFX_PIPE_BUF_ADDR;
 
-        // Reference Picture Base Address. Only one control DW17 for all references, unless perRefSlotAttributes
+        // Reference Picture Base Address. Only one control DW17 for all references, unless the platform
         // programs each reference attribute from its own reference
 
-        bool firstRefPic = true;
+        bool       firstRefPic          = true;
+        const bool perRefSlotAttributes = PerRefSlotAttributes();
 
         // m_references[8] follows the order INTRA_FRAME->LAST_FRAME->LAST2_FRAME->LAST3_FRAME->GOLDEN_FRAME->
         // BWDREF_FRAME-.ALTREF2_FRAME->ALTREF_FRAME.
@@ -1073,13 +1084,13 @@ protected:
             if (!Mos_ResourceIsNull(params.refs[i]))
             {
                 MOS_SURFACE                                  details = {};
-                typename cmd_t::MEMORYADDRESSATTRIBUTES_CMD *refAttr = params.perRefSlotAttributes ?
+                typename cmd_t::MEMORYADDRESSATTRIBUTES_CMD *refAttr = perRefSlotAttributes ?
                     &GetRefAttr(cmd, i) : &cmd.ReferenceFrameBufferBaseAddressAttributes;
                 MOS_ZeroMemory(&details, sizeof(details));
                 details.Format = Format_Invalid;
                 MHW_MI_CHK_STATUS(this->m_osItf->pfnGetResourceInfo(this->m_osItf, params.refs[i], &details));
 
-                if (params.perRefSlotAttributes)
+                if (perRefSlotAttributes)
                 {
                     refAttr->DW0.BaseAddressMemoryCompressionEnable = MmcEnabled(params.mmcStatePreDeblock);
                     refAttr->DW0.CompressionType                    = MmcRcEnabled(params.mmcStatePreDeblock);

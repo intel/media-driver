@@ -70,6 +70,7 @@ public:
 protected:
 #if (_DEBUG || _RELEASE_INTERNAL)
     bool                    m_userFeatureUpdated = false;              //!< Inidate if mmc user feature key for decode is updated
+    uint32_t                m_rtTileModeGmmMask  = 0;                  //!< OR of (1 << TileModeGMM) over every output surface reported
 
     uint32_t                m_compressibleId  = 0;
     uint32_t                m_compressModeId  = 0;

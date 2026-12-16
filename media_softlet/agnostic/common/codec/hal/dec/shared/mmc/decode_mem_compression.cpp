@@ -61,6 +61,17 @@ MOS_STATUS DecodeMemComp::UpdateUserFeatureKey(PMOS_SURFACE surface)
     if (!surface)
         return MOS_STATUS_NULL_POINTER;
 
+    // Tile mode mask over every output surface of the session, reported each time a new tile mode is seen
+    if (surface->TileModeGMM < MOS_TILE_UNSET_GMM)
+    {
+        uint32_t mask = m_rtTileModeGmmMask | (1u << surface->TileModeGMM);
+        if (mask != m_rtTileModeGmmMask)
+        {
+            m_rtTileModeGmmMask = mask;
+            ReportUserSetting(m_userSettingPtr, "Decode RT TileModeGMM", (int32_t)mask, MediaUserSetting::Group::Sequence);
+        }
+    }
+
     if (m_userFeatureUpdated)
     {
         return MOS_STATUS_SUCCESS;
@@ -69,7 +80,6 @@ MOS_STATUS DecodeMemComp::UpdateUserFeatureKey(PMOS_SURFACE surface)
 
     ReportUserSetting(m_userSettingPtr, "Decode RT Compressible", surface->bCompressible, MediaUserSetting::Group::Sequence);
     ReportUserSetting(m_userSettingPtr, "Decode RT Compress Mode", surface->MmcState, MediaUserSetting::Group::Sequence);
-    ReportUserSetting(m_userSettingPtr, "Decode RT TileModeGMM", (int32_t)surface->TileModeGMM, MediaUserSetting::Group::Sequence);
 
     return MOS_STATUS_SUCCESS;
 }
