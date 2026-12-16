@@ -178,13 +178,13 @@ public:
         {
             cmd.DW4.SIMDSize      = 1;
             cmd.DW4.MessageSIMD   = Cmd::COMPUTE_WALKER_CMD::MESSAGE_SIMD_SIMT16;
-            cmd.DW5.ExecutionMask = 0xffff;
+            cmd.DW5.ExecutionMask = GetComputeWalkerExecutionMask(params, 16);
         }
         else
         {
             cmd.DW4.SIMDSize      = 2;
             cmd.DW4.MessageSIMD   = Cmd::COMPUTE_WALKER_CMD::MESSAGE_SIMD_SIMT32;
-            cmd.DW5.ExecutionMask = 0xffffffff;
+            cmd.DW5.ExecutionMask = GetComputeWalkerExecutionMask(params, 32);
         }
         cmd.DW6.LocalXMaximum = params.ThreadWidth - 1;
         cmd.DW6.LocalYMaximum = params.ThreadHeight - 1;

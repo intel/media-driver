@@ -231,13 +231,13 @@ public:
         {
             cmd.DW4.SIMDSize      = mhw::render::xe_hpg::Cmd::COMPUTE_WALKER_CMD::SIMD_SIZE_SIMD16;
             cmd.DW4.MessageSIMD   = 1;
-            cmd.DW5.ExecutionMask = 0xffff;
+            cmd.DW5.ExecutionMask = GetComputeWalkerExecutionMask(params, 16);
         }
         else
         {
             cmd.DW4.SIMDSize      = mhw::render::xe_hpg::Cmd::COMPUTE_WALKER_CMD::SIMD_SIZE_SIMD32;
             cmd.DW4.MessageSIMD   = 2;
-            cmd.DW5.ExecutionMask = 0xffffffff;
+            cmd.DW5.ExecutionMask = GetComputeWalkerExecutionMask(params, 32);
         }
 
         cmd.DW4.GenerateLocalID     = params.isGenerateLocalId;

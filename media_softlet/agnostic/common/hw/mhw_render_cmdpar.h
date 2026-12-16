@@ -409,6 +409,21 @@ struct _MHW_PAR_T(COMPUTE_WALKER)
     MHW_HEAPS_RESOURCE        heapsResource                 = {};
 };
 
+// Lane mask for the last HW thread of each thread group. With HW-generated local IDs the
+// thread width/height/depth is the work-group size in work items, and lanes past it must stay
+// off; otherwise the counts are HW threads and all lanes are kept.
+inline uint32_t GetComputeWalkerExecutionMask(const _MHW_PAR_T(COMPUTE_WALKER) &params, uint32_t simdSize)
+{
+    const uint32_t fullMask = (simdSize >= 32) ? 0xffffffff : ((1u << simdSize) - 1);
+    if (!params.isGenerateLocalId)
+    {
+        return fullMask;
+    }
+    const uint32_t groupSize = MOS_MAX(params.ThreadWidth, 1u) * MOS_MAX(params.ThreadHeight, 1u) * MOS_MAX(params.ThreadDepth, 1u);
+    const uint32_t remainder = groupSize & (simdSize - 1);
+    return remainder ? ((1u << remainder) - 1) : fullMask;
+}
+
 struct _MHW_PAR_T(STATE_COMPUTE_MODE)
 {
     bool     enableLargeGrf                          = false;
