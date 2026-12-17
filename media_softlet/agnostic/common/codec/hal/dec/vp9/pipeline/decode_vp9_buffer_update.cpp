@@ -84,13 +84,6 @@ MOS_STATUS DecodeVp9BufferUpdate::Init(CodechalSetting &settings)
     DECODE_CHK_STATUS(RegisterPacket(DecodePacketId(m_pipeline, hucCopyPacketId), *packet));
     DECODE_CHK_STATUS(packet->Init());
 
-    HucPacketCreatorBase *probUpdateCreator = dynamic_cast<HucPacketCreatorBase *>(m_pipeline);
-    DECODE_CHK_NULL(probUpdateCreator);
-    auto probUpdatePkt = probUpdateCreator->CreateProbUpdatePkt(m_pipeline, m_task, hwInterface);
-    DECODE_CHK_NULL(probUpdatePkt);
-    DECODE_CHK_STATUS(RegisterPacket(DecodePacketId(this, HucVp9ProbUpdatePktId), *probUpdatePkt));
-    DECODE_CHK_STATUS(probUpdatePkt->Init());
-
     if (m_basicFeature->m_osInterface->pfnIsMismatchOrderProgrammingSupported())
     {
         DECODE_CHK_STATUS(AllocateProbDefaultBuffer());
@@ -104,6 +97,27 @@ MOS_STATUS DecodeVp9BufferUpdate::Prepare(DecodePipelineParams &params)
     if (m_pipeline->IsFirstProcessPipe(params))
     {
         DECODE_CHK_STATUS(Begin());
+
+        // Set up before queuing other work so a failure leaves no per frame state behind;
+        // skipped if a subclass already registered the packet in its own Init
+        if (m_basicFeature->m_osInterface->osCpInterface->IsHMEnabled() && m_packetList.find(DecodePacketId(this, HucVp9ProbUpdatePktId)) == m_packetList.end())
+        {
+            HucPacketCreatorBase *probUpdateCreator = dynamic_cast<HucPacketCreatorBase *>(m_pipeline);
+            DECODE_CHK_NULL(probUpdateCreator);
+            CodechalHwInterfaceNext *hwInterface = m_pipeline->GetHwInterface();
+            DECODE_CHK_NULL(hwInterface);
+            auto probUpdatePkt = probUpdateCreator->CreateProbUpdatePkt(m_pipeline, m_task, hwInterface);
+            DECODE_CHK_NULL(probUpdatePkt);
+
+            // Register only after Init succeeds; on failure free the packet so nothing is left registered
+            MOS_STATUS status = probUpdatePkt->Init();
+            if (status != MOS_STATUS_SUCCESS)
+            {
+                MOS_Delete(probUpdatePkt);
+                return status;
+            }
+            DECODE_CHK_STATUS(RegisterPacket(DecodePacketId(this, HucVp9ProbUpdatePktId), *probUpdatePkt));
+        }
 
         if ((m_basicFeature->m_resetSegIdBuffer && !m_basicFeature->m_osInterface->pfnIsMismatchOrderProgrammingSupported()) ||
             ((!m_basicFeature->m_vp9PicParams->PicFlags.fields.frame_type || m_basicFeature->m_vp9PicParams->PicFlags.fields.intra_only) &&
