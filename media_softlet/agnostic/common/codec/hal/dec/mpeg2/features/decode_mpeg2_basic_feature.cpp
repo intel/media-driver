@@ -105,6 +105,16 @@ MOS_STATUS Mpeg2BasicFeature::Update(void *params)
     DECODE_CHK_NULL(params);
     DECODE_CHK_STATUS(DecodeBasicFeature::Update(params));
 
+    // The accumulated submitted length must fit the actual bound source BO.
+    MOS_SURFACE sourceInfo = {};
+    sourceInfo.OsResource = m_resDataBuffer.OsResource;
+    DECODE_CHK_STATUS(m_allocator->GetSurfaceInfo(&sourceInfo));
+    if (m_dataOffset > sourceInfo.dwSize ||
+        m_dataSize > sourceInfo.dwSize - m_dataOffset)
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
+
     CodechalDecodeParams* decodeParams = (CodechalDecodeParams*)params;
     DECODE_CHK_NULL(decodeParams->m_picParams);
     m_mpeg2PicParams                      = (CodecDecodeMpeg2PicParams *)decodeParams->m_picParams;
@@ -351,11 +361,12 @@ bool Mpeg2BasicFeature::DetectSliceError(CodecDecodeMpeg2SliceParams &slc,
 
     VldSliceRecord currSliceRecord = m_sliceRecord[slcIdx];
 
-    if (currSliceRecord.length == 0 || currSliceRecord.length > (uint32_t)(1 << (sizeof(uint32_t) * 8 - 1)))
+    if (currSliceRecord.length == 0 || currSliceRecord.length > (uint32_t(1) << 31))
     {
         result = true;
     }
-    else if ((slc.m_sliceDataOffset + currSliceRecord.length) > m_dataSize)
+    else if (slc.m_sliceDataOffset > m_dataSize ||
+             currSliceRecord.length > m_dataSize - slc.m_sliceDataOffset)
     {
         // error handling for garbage data
         result = true;
