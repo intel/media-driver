@@ -477,9 +477,43 @@ namespace decode
         return MOS_STATUS_SUCCESS;
     }
 
+    MOS_STATUS Av1BasicFeature::ValidateFilmGrainOutput(MOS_SURFACE &surface)
+    {
+        DECODE_CHK_STATUS(m_allocator->GetSurfaceInfo(&surface));
+        MOS_FORMAT format = Format_Invalid;
+        DECODE_CHK_STATUS(GetDecodeTargetFormat(format));
+        uint32_t outputWidth  = MOS_ALIGN_CEIL(uint32_t(m_av1PicParams->m_superResUpscaledWidthMinus1) + 1, 8);
+        uint32_t outputHeight = MOS_ALIGN_CEIL(uint32_t(m_av1PicParams->m_superResUpscaledHeightMinus1) + 1, 8);
+        uint32_t bytesPerPixel = (format == Format_NV12) ? 1 : 2;
+        if (surface.Format != format || outputWidth > surface.dwWidth || outputHeight > surface.dwHeight ||
+            uint64_t(outputWidth) * bytesPerPixel > surface.dwPitch ||
+            surface.UPlaneOffset.iSurfaceOffset < surface.dwOffset)
+        {
+            return MOS_STATUS_INVALID_PARAMETER;
+        }
+        uint64_t chromaStartRow = (uint64_t(surface.UPlaneOffset.iSurfaceOffset) - surface.dwOffset) /
+            surface.dwPitch + surface.RenderOffset.YUV.U.YOffset;
+        if (outputHeight > chromaStartRow)
+        {
+            return MOS_STATUS_INVALID_PARAMETER;
+        }
+        return MOS_STATUS_SUCCESS;
+    }
+
     MOS_STATUS Av1BasicFeature::SetPictureStructs(CodechalDecodeParams *decodeParams)
     {
         DECODE_FUNC_CALL();
+        if (m_filmGrainEnabled)
+        {
+#ifdef _DECODE_PROCESSING_SUPPORTED
+            if (decodeParams->m_procParams == nullptr)
+#endif
+            {
+                DECODE_CHK_NULL(decodeParams->m_filmGrainProcParams.m_outputSurface);
+                MOS_SURFACE outputSurface = *decodeParams->m_filmGrainProcParams.m_outputSurface;
+                DECODE_CHK_STATUS(ValidateFilmGrainOutput(outputSurface));
+            }
+        }
         m_curRenderPic                  = m_av1PicParams->m_currPic;
         m_width                         = MOS_MAX(m_width, (uint32_t)m_av1PicParams->m_frameWidthMinus1 + 1);
         m_height                        = MOS_MAX(m_height, (uint32_t)m_av1PicParams->m_frameHeightMinus1 + 1);
@@ -549,12 +583,16 @@ namespace decode
                 if (m_fgInternalSurf == nullptr || m_allocator->ResourceIsNull(&m_fgInternalSurf->OsResource))
                 {
                     m_fgInternalSurf = m_allocator->AllocateSurface(
-                        m_width, m_height, "Internal film grain target surface", surface.Format, IsMmcEnabled(),
+                        MOS_ALIGN_CEIL(uint32_t(m_av1PicParams->m_superResUpscaledWidthMinus1) + 1, 8),
+                        MOS_ALIGN_CEIL(uint32_t(m_av1PicParams->m_superResUpscaledHeightMinus1) + 1, 8),
+                        "Internal film grain target surface", surface.Format, IsMmcEnabled(),
                         resourceOutputPicture, notLockableVideoMem, surface.TileModeGMM);
                 }
                 else
                 {
-                    DECODE_CHK_STATUS(m_allocator->Resize(m_fgInternalSurf, m_width, MOS_ALIGN_CEIL(m_height, 8),
+                    DECODE_CHK_STATUS(m_allocator->Resize(m_fgInternalSurf,
+                        MOS_ALIGN_CEIL(uint32_t(m_av1PicParams->m_superResUpscaledWidthMinus1) + 1, 8),
+                        MOS_ALIGN_CEIL(uint32_t(m_av1PicParams->m_superResUpscaledHeightMinus1) + 1, 8),
                         notLockableVideoMem, false, "Internal film grain target surface"));
                 }
                 DECODE_CHK_NULL(m_fgInternalSurf);
@@ -564,7 +602,7 @@ namespace decode
 #endif
             m_destSurface = *m_filmGrainProcParams->m_inputSurface;
 
-            DECODE_CHK_STATUS(m_allocator->GetSurfaceInfo(m_filmGrainProcParams->m_outputSurface));
+            DECODE_CHK_STATUS(ValidateFilmGrainOutput(*m_filmGrainProcParams->m_outputSurface));
             m_fgOutputSurf = *m_filmGrainProcParams->m_outputSurface;
 #if (_DEBUG || _RELEASE_INTERNAL)
             m_fgOutputSurfList[m_curRenderPic.FrameIdx] = m_fgOutputSurf;
