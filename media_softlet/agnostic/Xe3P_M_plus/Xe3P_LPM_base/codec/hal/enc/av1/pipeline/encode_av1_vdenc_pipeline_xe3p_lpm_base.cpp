@@ -33,7 +33,7 @@
 #include "encode_status_report_defs.h"
 #include "encode_scalability_defs.h"
 #include "codechal_debug.h"
-#include "encode_mem_compression_xe_lpm_plus_base.h"
+#include "encode_mem_compression_xe3p_lpm_base.h"
 #include "encode_av1_superres.h"
 #include "encode_av1_brc_init_packet_xe3p_lpm_base.h"
 #include "encode_av1_brc_update_packet_xe3p_lpm_base.h"
@@ -149,7 +149,7 @@ MOS_STATUS Av1VdencPipelineXe3P_Lpm_Base::InitMmcState()
     ENCODE_FUNC_CALL();
 
     ENCODE_CHK_NULL_RETURN(m_hwInterface);
-    m_mmcState = MOS_New(EncodeMemCompXe_Lpm_Plus_Base, m_hwInterface);
+    m_mmcState = MOS_New(EncodeMemCompXe3P_Lpm_Base, m_hwInterface);
     ENCODE_CHK_NULL_RETURN(m_mmcState);
 
     return MOS_STATUS_SUCCESS;

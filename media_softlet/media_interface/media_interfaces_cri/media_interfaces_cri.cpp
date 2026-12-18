@@ -52,9 +52,6 @@
 #include "mhw_vdbox_vdenc_impl_xe3p_lpm.h"
 #include "huc_kernel_source_xe3p_lpm_base.h"
 
-// VP9 Encode: Use VDEnc from xe3_lpm for VP9 encode.
-#include "mhw_vdbox_vdenc_impl_xe3_lpm.h"
-
 #if defined(ENABLE_KERNELS) && !defined(_FULL_OPEN_SOURCE)
 #include "igvpfc_common_xe3p.h"
 #include "igvpfc_fp_xe3p.h"
@@ -310,15 +307,6 @@ MOS_STATUS CodechalInterfacesXe3P_Hpm::Initialize(
     // This part should be moved back to media_intefaces.cpp for softlet build
     PCODECHAL_STANDARD_INFO info          = ((PCODECHAL_STANDARD_INFO)standardInfo);
     CODECHAL_FUNCTION       CodecFunction = info->CodecFunction;
-
-#ifdef _VP9_ENCODE_VDENC_SUPPORTED  // VP9 Encode: Use VDEnc from xe3_lpm for VP9 encode.
-    if (mhwInterfaces != nullptr && info->Mode == CODECHAL_ENCODE_MODE_VP9)
-    {
-        auto ptr                  = std::make_shared<mhw::vdbox::vdenc::xe3_lpm_base::xe3_lpm::Impl>(osInterface);
-        mhwInterfaces->m_vdencItf = std::dynamic_pointer_cast<mhw::vdbox::vdenc::Itf>(ptr);
-        CODECHAL_PUBLIC_CHK_NULL_RETURN(mhwInterfaces->m_vdencItf);
-    }
-#endif
 
     if (mhwInterfaces == nullptr)
     {

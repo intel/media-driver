@@ -36,7 +36,7 @@
 #include "encode_status_report_defs.h"
 #include "encode_scalability_defs.h"
 #include "codechal_debug.h"
-#include "encode_mem_compression_xe_lpm_plus_base.h"
+#include "encode_mem_compression_xe3p_lpm_base.h"
 #include "encode_hevc_vdenc_feature_manager_xe3p_lpm_base.h"
 #include "encode_preenc_packet.h"
 #include "encode_vdenc_lpla_analysis.h"
@@ -427,7 +427,7 @@ MOS_STATUS HevcVdencPipelineXe3P_Lpm_Base::UserFeatureReport()
 MOS_STATUS HevcVdencPipelineXe3P_Lpm_Base::InitMmcState()
 {
     ENCODE_CHK_NULL_RETURN(m_hwInterface);
-    m_mmcState = MOS_New(EncodeMemCompXe_Lpm_Plus_Base, m_hwInterface);
+    m_mmcState = MOS_New(EncodeMemCompXe3P_Lpm_Base, m_hwInterface);
     ENCODE_CHK_NULL_RETURN(m_mmcState);
 
     return MOS_STATUS_SUCCESS;
