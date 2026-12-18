@@ -177,6 +177,14 @@ namespace decode
         return (backEndPhase != nullptr);
     }
 
+    MOS_STATUS HevcDecodePicPkt::CheckReferenceSurfaceSize(const MOS_SURFACE &refSurface, const MOS_SURFACE &destSurface) const
+    {
+        // Return error if reference surface's pitch * height is less than dest surface.
+        DECODE_CHK_COND((refSurface.dwPitch * refSurface.dwHeight) < (destSurface.dwPitch * destSurface.dwHeight),
+            "Reference surface's pitch * height is less than Dest surface.");
+        return MOS_STATUS_SUCCESS;
+    }
+
     MOS_STATUS HevcDecodePicPkt::SetRowstoreCachingOffsets()
     {
         if (m_hcpItf->IsRowStoreCachingSupported())
@@ -693,12 +701,11 @@ namespace decode
                 PMOS_BUFFER mvBuf             = mvBuffers->GetBufferByFrameIndex(frameIdx);
                 params.presColMvTempBuffer[i] = mvBuf ? (&mvBuf->OsResource) : nullptr;
 
-                // Return error if reference surface's pitch * height is less than dest surface.
+                // Return error if reference surface is smaller than dest surface.
                 MOS_SURFACE refSurface;
                 refSurface.OsResource = *(params.presReferences[i]);
                 DECODE_CHK_STATUS(m_allocator->GetSurfaceInfo(&refSurface));
-                DECODE_CHK_COND((refSurface.dwPitch * refSurface.dwHeight) < (destSurface->dwPitch * destSurface->dwHeight),
-                    "Reference surface's pitch * height is less than Dest surface.");
+                DECODE_CHK_STATUS(CheckReferenceSurfaceSize(refSurface, *destSurface));
             }
         }
 

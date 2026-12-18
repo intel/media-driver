@@ -224,7 +224,14 @@ typedef enum _CODECHAL_HCP_SURFACE_ID
     CODECHAL_HCP_LAST_SURFACE_ID            = 2,    // VP9
     CODECHAL_HCP_GOLDEN_SURFACE_ID          = 3,    // VP9
     CODECHAL_HCP_ALTREF_SURFACE_ID          = 4,    // VP9
-    CODECHAL_HCP_REF_SURFACE_ID             = 5
+    CODECHAL_HCP_REF_SURFACE_ID             = 5,    // HEVC reference picture 00
+    CODECHAL_HCP_REF01_SURFACE_ID           = 6,    // HEVC reference picture 01, used with per-reference surface state programming
+    CODECHAL_HCP_REF02_SURFACE_ID           = 7,    // HEVC reference picture 02, used with per-reference surface state programming
+    CODECHAL_HCP_REF03_SURFACE_ID           = 8,    // HEVC reference picture 03, used with per-reference surface state programming
+    CODECHAL_HCP_REF04_SURFACE_ID           = 9,    // HEVC reference picture 04, used with per-reference surface state programming
+    CODECHAL_HCP_REF05_SURFACE_ID           = 10,   // HEVC reference picture 05, used with per-reference surface state programming
+    CODECHAL_HCP_REF06_SURFACE_ID           = 11,   // HEVC reference picture 06, used with per-reference surface state programming
+    CODECHAL_HCP_REF07_SURFACE_ID           = 12    // HEVC reference picture 07, used with per-reference surface state programming
 } CODECHAL_HCP_SURFACE_ID;
 
 // ---------------------------

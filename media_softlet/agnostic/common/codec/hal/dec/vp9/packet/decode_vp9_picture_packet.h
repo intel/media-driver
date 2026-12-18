@@ -59,6 +59,9 @@ namespace decode
         //!
         virtual ~Vp9DecodePicPkt();
 
+        Vp9DecodePicPkt(const Vp9DecodePicPkt &) = delete;
+        Vp9DecodePicPkt &operator=(const Vp9DecodePicPkt &) = delete;
+
         //!
         //! \brief  Initialize the media packet, allocate required resources
         //! \return MOS_STATUS

@@ -289,6 +289,7 @@ struct _MHW_PAR_T(HCP_SURFACE_STATE)
     uint32_t          dwCompressionFormat  = 0;
     uint8_t           refsMmcEnable        = 0;
     uint8_t           refsMmcType          = 0;
+    bool              perRefSlotProgramming = false;  //!< Opt-in: write this state as given, no per-reference copies (default off: unchanged programming)
 };
 
 struct _MHW_PAR_T(HCP_PIPE_MODE_SELECT)
@@ -548,6 +549,7 @@ struct _MHW_PAR_T(HCP_PIPE_BUF_ADDR_STATE)
     PMOS_RESOURCE presCABACSyntaxStreamOutMaxAddr      = nullptr;
     bool          overrideTileBToTile4                 = false;
     bool          forceTile64ReconToTile4              = false;  //!< Force non-420-8bit encode recon/ref from Tile64 to Tile4 (encode-only; decode leaves false)
+    bool          perRefSlotProgramming                = false;  //!< Opt-in: attribute n from presReferences[n]'s own resource (default off: unchanged programming)
 };
 
 struct _MHW_PAR_T(HCP_PAK_INSERT_OBJECT)

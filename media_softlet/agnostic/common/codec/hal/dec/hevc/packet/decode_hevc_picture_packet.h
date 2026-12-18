@@ -111,6 +111,18 @@ protected:
     virtual bool IsBackEndPhase();
 
     //!
+    //! \brief  Check that a reference surface is large enough for the decoded surface.
+    //!         Derived packets that program each reference with its own pitch may override.
+    //! \param  [in] refSurface
+    //!         Reference surface
+    //! \param  [in] destSurface
+    //!         Decoded surface
+    //! \return MOS_STATUS
+    //!         MOS_STATUS_SUCCESS if success, MOS_STATUS_INVALID_PARAMETER if the reference is too small
+    //!
+    virtual MOS_STATUS CheckReferenceSurfaceSize(const MOS_SURFACE &refSurface, const MOS_SURFACE &destSurface) const;
+
+    //!
     //! \brief  Free resources
     //! \return MOS_STATUS
     //!         MOS_STATUS_SUCCESS if success, else fail reason
