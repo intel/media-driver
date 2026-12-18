@@ -490,7 +490,7 @@ MOS_STATUS VpUserSetting::InitVpUserSetting(MediaUserSettingSharedPtr userSettin
         userSettingPtr,
         __MEDIA_USER_FEATURE_VALUE_ENABLE_VEBOX_FP16_SCALING,
         MediaUserSetting::Group::Sequence,
-        0,
+        1,
         true);
 
     DeclareUserSettingKeyForDebug(

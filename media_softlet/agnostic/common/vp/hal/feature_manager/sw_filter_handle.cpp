@@ -878,8 +878,7 @@ bool vp::IsFp16VeboxScalingCase(VpInterface &vpInterface, VP_PIPELINE_PARAMS &pa
         return false;
     }
 
-    // Default off (render / FC): FP16 -> FP16 on VEBOX + SFC still has corruption, enable only by debug regkey
-    // "VP Enable Vebox FP16 Scaling".
+    // Default on; debug regkey "VP Enable Vebox FP16 Scaling" = 0 falls back to render (FC).
     bool bPlatformSupported = hwInterface->m_vpPlatformInterface->IsVeboxFp16ScalingSupported() &&
                               hwInterface->m_userFeatureControl->IsVeboxFp16ScalingEnabled();
     bool bSfcDisabled       = hwInterface->m_userFeatureControl->IsSfcDisabled();

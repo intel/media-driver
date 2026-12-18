@@ -79,7 +79,7 @@ public:
         bool               decompForInterlacedSurfWaEnabled = false;
         bool               enableSFCLinearOutputByTileConvert = false;
         bool               fallbackScalingToRender8K          = false;
-        bool               enableVeboxFp16Scaling             = false;  //!< FP16 -> FP16 scaling w/o HDR on VEBOX + SFC (debug only, default FC)
+        bool               enableVeboxFp16Scaling             = true;   //!< FP16 -> FP16 scaling w/o HDR on VEBOX + SFC (debug regkey can fall back to FC)
         uint64_t           hybridMgrSubmitMode                = 0;
     };
 
