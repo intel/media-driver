@@ -918,6 +918,12 @@ MOS_STATUS CodechalDecodeVp8::AllocateResourcesVariableSizes()
 
     CODECHAL_DECODE_FUNCTION_ENTER;
 
+    if (m_vp8PicParams->wFrameWidthInMbsMinus1 >= CODEC_VP8_MAX_MBS_PER_DIMENSION ||
+        m_vp8PicParams->wFrameHeightInMbsMinus1 >= CODEC_VP8_MAX_MBS_PER_DIMENSION)
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
+
     if (m_decodeParams.m_bitstreamLockingInUse && (!m_decodeParams.m_bitstreamLockable))
     {
         if (!Mos_ResourceIsNull(&m_resTmpBitstreamBuffer))
@@ -938,7 +944,7 @@ MOS_STATUS CodechalDecodeVp8::AllocateResourcesVariableSizes()
     uint16_t picHeightInMB   = MOS_MAX(m_picHeightInMbLastMaxAlloced, (m_vp8PicParams->wFrameHeightInMbsMinus1 + 1));
     uint32_t maxWidth        = picWidthInMB * CODECHAL_MACROBLOCK_WIDTH;
     uint32_t maxHeight       = picHeightInMB * CODECHAL_MACROBLOCK_HEIGHT;
-    uint32_t numMacroblocks  = picWidthInMB * picHeightInMB;
+    uint32_t numMacroblocks  = static_cast<uint32_t>(picWidthInMB) * picHeightInMB;
 
     if (m_mfxInterface->IsDeblockingFilterRowstoreCacheEnabled() == false)
     {
@@ -1054,7 +1060,7 @@ MOS_STATUS CodechalDecodeVp8::AllocateResourcesVariableSizes()
         //(Num MacroBlocks) * (Cachline size) * (2 bit)
         CODECHAL_DECODE_CHK_STATUS_MESSAGE_RETURN(AllocateBuffer(
                                                       &m_resSegmentationIdStreamBuffer,
-                                                      MOS_MAX(numMacroblocks * CODECHAL_CACHELINE_SIZE * 2 / 8, 64),
+                                                      MOS_MAX(numMacroblocks * (CODECHAL_CACHELINE_SIZE / 4), 64),
                                                       "SegmentationIdStreamBuffer"),
             "Failed to allocate Segmentation ID Stream Buffer.");
     }
@@ -1137,6 +1143,12 @@ MOS_STATUS CodechalDecodeVp8::SetFrameStates()
     m_vp8IqMatrixParams = (PCODEC_VP8_IQ_MATRIX_PARAMS)m_decodeParams.m_iqMatrixBuffer;
 
     CODECHAL_DECODE_CHK_NULL_RETURN(m_vp8PicParams);
+
+    if (m_vp8PicParams->wFrameWidthInMbsMinus1 >= CODEC_VP8_MAX_MBS_PER_DIMENSION ||
+        m_vp8PicParams->wFrameHeightInMbsMinus1 >= CODEC_VP8_MAX_MBS_PER_DIMENSION)
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
 
     PCODEC_REF_LIST destEntry = m_vp8RefList[m_vp8PicParams->CurrPic.FrameIdx];
     CODEC_PICTURE   currPic   = m_vp8PicParams->CurrPic;
