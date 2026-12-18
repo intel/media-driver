@@ -1551,11 +1551,19 @@ MOS_STATUS MosInterface::GetperStreamParameters(MOS_STREAM_HANDLE stream, void *
     return MOS_STATUS_SUCCESS;
 }
 
+GMM_RESOURCE_INFO *MosInterface::ConvertGmmResInfoFrom3D(
+    MOS_DEVICE_HANDLE  device,
+    GMM_RESOURCE_INFO *pGmmResInfo)
+{
+    return pGmmResInfo;
+}
+
 MOS_STATUS MosInterface::ConvertResourceFromDdi(
     OsSpecificRes osResource,
     MOS_RESOURCE_HANDLE &resource,
     uint32_t firstArraySlice,
-    uint32_t mipSlice)
+    uint32_t mipSlice,
+    MOS_DEVICE_HANDLE device)
 {
     MOS_OS_FUNCTION_ENTER;
 
@@ -1789,7 +1797,7 @@ MOS_STATUS MosInterface::ConvertResourceFromDdi(
     return MOS_STATUS_SUCCESS;
 }
 
-MOS_STATUS MosInterface::CreateOsSpecificResourceInfo(OsSpecificRes resource, bool isInternal)
+MOS_STATUS MosInterface::CreateOsSpecificResourceInfo(OsSpecificRes resource, bool isInternal, MOS_DEVICE_HANDLE device)
 {
     MOS_OS_FUNCTION_ENTER;
 
@@ -3594,7 +3602,7 @@ bool MosInterface::MosResourceIsNull(PMOS_RESOURCE   resource)
     );
 }
 
-MOS_STATUS MosInterface::GetGmmResourceInfo(PMOS_RESOURCE resource)
+MOS_STATUS MosInterface::GetGmmResourceInfo(PMOS_RESOURCE resource, MOS_DEVICE_HANDLE device)
 {
     return MOS_STATUS_SUCCESS;
 }

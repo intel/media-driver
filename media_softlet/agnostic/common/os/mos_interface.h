@@ -1085,7 +1085,12 @@ public:
         OsSpecificRes osResource,
         MOS_RESOURCE_HANDLE &resource,
         uint32_t firstArraySlice,
-        uint32_t mipSlice);
+        uint32_t mipSlice,
+        MOS_DEVICE_HANDLE device = nullptr);
+
+    static GMM_RESOURCE_INFO *ConvertGmmResInfoFrom3D(
+        MOS_DEVICE_HANDLE  device,
+        GMM_RESOURCE_INFO *pGmmResInfo);
     
     //!
     //! \brief    Create Os Specific Resource Info
@@ -1102,7 +1107,7 @@ public:
     //! \return   MOS_STATUS
     //!           Return MOS_STATUS_SUCCESS if successful, otherwise failed
     //!
-    static MOS_STATUS CreateOsSpecificResourceInfo(OsSpecificRes resource, bool isInternal = false);
+    static MOS_STATUS CreateOsSpecificResourceInfo(OsSpecificRes resource, bool isInternal = false, MOS_DEVICE_HANDLE device = nullptr);
 
     //!
     //! \brief    Destroy Os Specific Resource Info
@@ -2284,7 +2289,7 @@ public:
     //! \return   MOS_STATUS
     //!           MOS_STATUS_SUCCESS if successful
     //!
-    static MOS_STATUS GetGmmResourceInfo(PMOS_RESOURCE resource);
+    static MOS_STATUS GetGmmResourceInfo(PMOS_RESOURCE resource, MOS_DEVICE_HANDLE device = nullptr);
 
     //!
     //! \brief    Get plane offset inside surface
