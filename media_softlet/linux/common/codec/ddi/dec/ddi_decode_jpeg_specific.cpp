@@ -74,6 +74,20 @@ VAStatus DdiDecodeJpeg::ParseSliceParams(
         return VA_STATUS_ERROR_INVALID_PARAMETER;
     }
 
+    if (numSlices == 0 || jpegSliceParam->NumScans > jpegNumComponent ||
+        numSlices > jpegNumComponent - jpegSliceParam->NumScans)
+    {
+        return VA_STATUS_ERROR_INVALID_PARAMETER;
+    }
+    for (uint32_t index = 0; index < numSlices; ++index)
+    {
+        if (slcParam[index].num_components == 0 || slcParam[index].num_components > jpegNumComponent ||
+            slcParam[index].slice_horizontal_position > 0x1fff ||
+            slcParam[index].slice_vertical_position > 0x1fff)
+        {
+            return VA_STATUS_ERROR_INVALID_PARAMETER;
+        }
+    }
     jpegSliceParam->NumScans += numSlices;
     picParam->m_totalScans   += numSlices;
     if (picParam->m_totalScans == 1 && slcParam[0].num_components > 1)
