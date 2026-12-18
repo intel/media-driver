@@ -357,7 +357,7 @@ protected:
             uint8_t Reserved1     : 1;
         } fields;
         uint8_t value;
-    } m_refFrameBiasFlagsForPak, m_refFrameBiasFlagsForRefManagement;
+    } m_refFrameBiasFlagsForPak = {}, m_refFrameBiasFlagsForRefManagement = {};
 
 MEDIA_CLASS_DEFINE_END(encode__Av1ReferenceFrames)
 };
