@@ -239,6 +239,9 @@ MOS_STATUS HevcTileCoding::UpdateSubTileInfo(const CODEC_HEVC_PIC_PARAMS & picPa
                                              const CODEC_HEVC_SLICE_PARAMS & sliceParams,
                                              SliceTileInfo &sliceTileInfo)
 {
+    DECODE_CHK_COND(sliceTileInfo.numTiles == 0 ||
+                        sliceTileInfo.numTiles - 1 > sliceParams.num_entry_point_offsets,
+                    "Slice tiles require more entry point offsets than provided.");
     if (sliceTileInfo.numTiles > 1)
     {
         if (!picParams.entropy_coding_sync_enabled_flag)
@@ -252,6 +255,11 @@ MOS_STATUS HevcTileCoding::UpdateSubTileInfo(const CODEC_HEVC_PIC_PARAMS & picPa
     if (m_basicFeature->m_hevcSubsetParams != nullptr)
     {
         auto hevcSubsetParams = m_basicFeature->m_hevcSubsetParams;
+        // The first tile reads an offset even when it is the only tile.
+        uint32_t offsetCount = sliceTileInfo.numTiles > 1 ? sliceTileInfo.numTiles - 1 : 1;
+        DECODE_CHK_COND(sliceParams.EntryOffsetToSubsetArray >= CODEC_HEVC_MAX_ENTRY_POINT_OFFSETS ||
+                            offsetCount > CODEC_HEVC_MAX_ENTRY_POINT_OFFSETS - sliceParams.EntryOffsetToSubsetArray,
+                        "Slice tile offsets exceed subset array capacity.");
         entryPointOffsets = &hevcSubsetParams->entry_point_offset_minus1[sliceParams.EntryOffsetToSubsetArray];
     }
 
