@@ -230,7 +230,7 @@ protected:
     std::string                                 m_statedReportPath = "";
 #if (_DEBUG || _RELEASE_INTERNAL)
     std::string                                 m_pidPath = "";
-    static std::set<std::string>                m_nonPidRegPaths;    // Record non-pid reg path which does not have inner pid path
+    std::set<std::string>                       m_nonPidRegPaths;    // Record non-pid reg path which does not have inner pid path, guarded by m_mutexLock
 #endif
 };
 }

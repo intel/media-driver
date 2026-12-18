@@ -33,10 +33,6 @@ const UFKEY_NEXT Configure::m_rootKey = UFKEY_INTERNAL_NEXT;
 const char *Configure::m_configPath = USER_SETTING_CONFIG_PATH;
 const char *Configure::m_reportPath = USER_SETTING_REPORT_PATH;
 
-#if (_DEBUG || _RELEASE_INTERNAL)
-std::set<std::string> Configure::m_nonPidRegPaths = {};
-#endif
-
 Configure::Configure(MOS_USER_FEATURE_KEY_PATH_INFO *keyPathInfo):Configure()
 {
     m_keyPathInfo = keyPathInfo;
@@ -159,11 +155,11 @@ MOS_STATUS Configure::Read(Value &value,
     std::string path = GetReadPath(def, option);
 #if (_DEBUG || _RELEASE_INTERNAL)
     //First, Read pid path user setting. If succeed, return;
+    m_mutexLock.Lock();
     if (m_nonPidRegPaths.find(path) == m_nonPidRegPaths.end())
     {
         std::string pathPidSuffix = path + m_pidPath;
         UFKEY_NEXT  keyPidSuffix  = {};
-        m_mutexLock.Lock();
         status = MosUtilities::MosOpenRegKey(m_rootKey, pathPidSuffix, KEY_READ, &keyPidSuffix, m_regBufferMap);
         if (status == MOS_STATUS_SUCCESS)
         {
@@ -175,8 +171,8 @@ MOS_STATUS Configure::Read(Value &value,
             // Record the reg path which does not have inner pid reg path.
             m_nonPidRegPaths.insert(path);
         }
-        m_mutexLock.Unlock();
     }
+    m_mutexLock.Unlock();
     //Second, if reading pid path failed, read non-pid path. If succeed, return;
     if (status != MOS_STATUS_SUCCESS)
 #endif
@@ -255,12 +251,12 @@ MOS_STATUS Configure::Write(
 
     MOS_STATUS status = MOS_STATUS_UNKNOWN;
 #if (_DEBUG || _RELEASE_INTERNAL)
+    m_mutexLock.Lock();
     if (m_nonPidRegPaths.find(path) == m_nonPidRegPaths.end())
     {
         std::string pathPidSuffix = path + m_pidPath;
         UFKEY_NEXT keyPidSuffix = {};
 
-        m_mutexLock.Lock();
         status = MosUtilities::MosOpenRegKey(m_rootKey, pathPidSuffix, KEY_WRITE, &keyPidSuffix, m_regBufferMap);
 
         if (status == MOS_STATUS_SUCCESS)
@@ -274,8 +270,8 @@ MOS_STATUS Configure::Write(
             // Record the reg path which does not have inner pid reg path.
             m_nonPidRegPaths.insert(path);
         }
-        m_mutexLock.Unlock();
     }
+    m_mutexLock.Unlock();
 
     if (status != MOS_STATUS_SUCCESS)
 #endif
