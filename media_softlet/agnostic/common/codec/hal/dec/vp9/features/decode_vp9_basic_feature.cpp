@@ -396,8 +396,10 @@ MOS_STATUS Vp9BasicFeature::Update(void *params)
     // No BSBytesInBuffer is sent from App, driver here just give an estimation.
     if (m_vp9SliceParams != nullptr && m_vp9SliceParams->wBadSliceChopping != 0)
     {
-        m_vp9PicParams->BSBytesInBuffer =
-            (m_vp9PicParams->FrameWidthMinus1 + 1) * (m_vp9PicParams->FrameHeightMinus1 + 1) * 6;
+        uint64_t estimatedSize =
+            ((uint64_t)m_vp9PicParams->FrameWidthMinus1 + 1) * (m_vp9PicParams->FrameHeightMinus1 + 1) * 6;
+        DECODE_CHK_COND(estimatedSize > UINT32_MAX - (MHW_CACHELINE_SIZE - 1), "Bitstream size is too large!");
+        m_vp9PicParams->BSBytesInBuffer = (uint32_t)estimatedSize;
     }
 
     //update bitstream size  for this picture :m_datasize
@@ -409,6 +411,8 @@ MOS_STATUS Vp9BasicFeature::Update(void *params)
 MOS_STATUS Vp9BasicFeature::SetRequiredBitstreamSize(uint32_t requiredSize)
 {
     DECODE_FUNC_CALL();
+
+    DECODE_CHK_COND(requiredSize > UINT32_MAX - (MHW_CACHELINE_SIZE - 1), "Bitstream size is too large!");
 
     if (requiredSize > m_dataSize)
     {
