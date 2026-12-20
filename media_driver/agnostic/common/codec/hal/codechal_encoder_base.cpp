@@ -2165,6 +2165,17 @@ void CodechalEncoderState::FreeResources()
 {
     CODECHAL_ENCODE_FUNCTION_ENTER;
 
+    // The pHEVCTileinfo field lives inside the GPU-mapped EncodeStatus report slots.
+    // It only holds a valid heap pointer on the HEVC VDEnc path that allocated it; on
+    // every other encoder it holds whatever the mapped memory contained, and freeing
+    // that value crashes (SIGABRT in free(), observed on Broadwell). Free only the
+    // pointers the CPU-side record knows about.
+    for (auto pTileInfo : m_allocatedStatusTileInfo)
+    {
+        MOS_FreeMemory(pTileInfo);
+    }
+    m_allocatedStatusTileInfo.clear();
+
     // destroy sync objects
     if (!Mos_ResourceIsNull(&m_resSyncObjectRenderContextInUse))
     {
@@ -2178,19 +2189,8 @@ void CodechalEncoderState::FreeResources()
     // Release eStatus buffer
     if (!Mos_ResourceIsNull(&m_encodeStatusBuf.resStatusBuffer))
     {
-        if(m_encodeStatusBuf.pEncodeStatus != nullptr)
-        {
-            EncodeStatus* tmpEncodeStatus = nullptr;
-            for(int i = 0; i < CODECHAL_ENCODE_STATUS_NUM; i++)
-            {
-                tmpEncodeStatus = (EncodeStatus*)(m_encodeStatusBuf.pEncodeStatus + i * m_encodeStatusBuf.dwReportSize);
-                if(tmpEncodeStatus != nullptr && tmpEncodeStatus->encodeStatusReport.pHEVCTileinfo != nullptr)
-                {
-                    MOS_FreeMemory(tmpEncodeStatus->encodeStatusReport.pHEVCTileinfo);
-                    tmpEncodeStatus->encodeStatusReport.pHEVCTileinfo = nullptr;
-                }
-            }
-        }
+        // pHEVCTileinfo pointers stored in these mapped slots are freed from
+        // m_allocatedStatusTileInfo above; the mapped memory itself is released below.
 
         m_osInterface->pfnUnlockResource(
             m_osInterface,
@@ -2221,19 +2221,7 @@ void CodechalEncoderState::FreeResources()
 
     if (!Mos_ResourceIsNull(&m_encodeStatusBufRcs.resStatusBuffer))
     {
-        if(m_encodeStatusBufRcs.pEncodeStatus != nullptr)
-        {
-            EncodeStatus* tmpEncodeStatus = nullptr;
-            for(int i = 0; i < CODECHAL_ENCODE_STATUS_NUM; i++)
-            {
-                tmpEncodeStatus = (EncodeStatus*)(m_encodeStatusBufRcs.pEncodeStatus + i * m_encodeStatusBufRcs.dwReportSize);
-                if(tmpEncodeStatus != nullptr && tmpEncodeStatus->encodeStatusReport.pHEVCTileinfo != nullptr)
-                {
-                    MOS_FreeMemory(tmpEncodeStatus->encodeStatusReport.pHEVCTileinfo);
-                    tmpEncodeStatus->encodeStatusReport.pHEVCTileinfo = nullptr;
-                }
-            }
-        }
+        // Same as above: pHEVCTileinfo pointers are freed from the CPU-side record.
 
         m_osInterface->pfnUnlockResource(
             m_osInterface,

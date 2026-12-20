@@ -28,6 +28,8 @@
 #ifndef __CODECHAL_ENCODER_BASE_H__
 #define __CODECHAL_ENCODER_BASE_H__
 
+#include <set>
+
 #include "codechal.h"
 #include "codechal_setting.h"
 #include "codechal_hw.h"
@@ -1458,6 +1460,11 @@ public:
     bool                            m_statusQueryReportingEnabled = false;                            //!< Flag to indicate if we support eStatus query reporting on current Platform
     EncodeStatusBuffer              m_encodeStatusBuf = {};                         //!< Stores all the status_query related data for PAK engine
     EncodeStatusBuffer              m_encodeStatusBufRcs = {};                      //!< Stores all the status_query related data for render ring (RCS)
+    // CPU-side record of the pHEVCTileinfo pointers stored inside the GPU-mapped
+    // EncodeStatus report slots. Only the HEVC VDEnc path allocates them (see
+    // codechal_vdenc_hevc_g12.cpp); the slots themselves live in mapped memory, so
+    // their contents must never be trusted as heap pointers when freeing.
+    std::set<CodechalTileInfo *>     m_allocatedStatusTileInfo = {};
     MHW_VDBOX_IMAGE_STATUS_CONTROL  m_imgStatusControlBuffer = {};                  //!< Stores image eStatus control data
     uint32_t                        m_statusReportFeedbackNumber = 0;               //!< Status report feed back number
     bool                            m_frameTrackingEnabled = false;                 //!< Flag to indicate if we enable KMD frame tracking
