@@ -25,6 +25,7 @@
 //!
 //!
 
+#include <memory>
 #include <va/va_dec_jpeg.h>
 #include "media_libva_decoder.h"
 #include "media_libva_util.h"
@@ -628,11 +629,7 @@ VAStatus DdiDecodeJPEG::SetDecodeParams()
     DDI_CODEC_COM_BUFFER_MGR *bufMgr = &(m_ddiDecodeCtx->BufMgr);
 
     // EndPicture consumes the rendered state even when validation or allocation fails.
-    struct RenderedStateReset
-    {
-        DDI_CODEC_COM_BUFFER_MGR *bufMgr;
-        ~RenderedStateReset() { ResetJpegRenderedBuffers(bufMgr); }
-    } reset{bufMgr};
+    std::unique_ptr<DDI_CODEC_COM_BUFFER_MGR, void (*)(DDI_CODEC_COM_BUFFER_MGR *)> renderedStateReset(bufMgr, ResetJpegRenderedBuffers);
 
     // we do not support mismatched usecase.
     if ((bufMgr->dwNumOfRenderedSlicePara != bufMgr->dwNumOfRenderedSliceData) ||

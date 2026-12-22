@@ -24,6 +24,7 @@
 //! \brief    JPEG class definition for DDI media decoder
 //!
 
+#include <memory>
 #include "media_libva_util_next.h"
 #include "media_libva_interface_next.h"
 #include "ddi_decode_jpeg_specific.h"
@@ -618,11 +619,7 @@ VAStatus DdiDecodeJpeg::SetDecodeParams()
     DDI_CODEC_COM_BUFFER_MGR *bufMgr = &(m_decodeCtx->BufMgr);
 
     // EndPicture consumes the rendered state even when validation or allocation fails.
-    struct RenderedStateReset
-    {
-        DDI_CODEC_COM_BUFFER_MGR *bufMgr;
-        ~RenderedStateReset() { ResetJpegRenderedBuffers(bufMgr); }
-    } reset{bufMgr};
+    std::unique_ptr<DDI_CODEC_COM_BUFFER_MGR, void (*)(DDI_CODEC_COM_BUFFER_MGR *)> renderedStateReset(bufMgr, ResetJpegRenderedBuffers);
 
     // we do not support mismatched usecase.
     if ((bufMgr->dwNumOfRenderedSlicePara != bufMgr->dwNumOfRenderedSliceData) ||
