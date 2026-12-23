@@ -336,20 +336,24 @@ MOS_STATUS AvcPipeline::DumpSliceParams(
         {
             if (shortFormatInUse)
             {
-                PCODEC_AVC_SF_SLICE_PARAMS slcParamsSF = 
-                    (PCODEC_AVC_SF_SLICE_PARAMS)MOS_AllocMemory(sizeof(PCODEC_AVC_SF_SLICE_PARAMS) * numSlices);
+                PCODEC_AVC_SF_SLICE_PARAMS slcParamsSF =
+                    (PCODEC_AVC_SF_SLICE_PARAMS)MOS_AllocMemory(sizeof(CODEC_AVC_SF_SLICE_PARAMS) * numSlices);
+                DECODE_CHK_NULL(slcParamsSF);
 
                 for (uint16_t i = 0; i < numSlices; i++)
                 {
                     slcParamsSF[i] = reinterpret_cast<CODEC_AVC_SF_SLICE_PARAMS &>(slcParams[i]);
                 }
 
+                // Fast dump copies the data synchronously, so the temporary buffer can be freed right after.
                 MediaDebugFastDump::Dump(
                     (uint8_t *)slcParamsSF,
                     fileName,
                     sizeof(CODEC_AVC_SF_SLICE_PARAMS) * numSlices,
                     0,
                     MediaDebugSerializer<CODEC_AVC_SF_SLICE_PARAMS>());
+
+                MOS_FreeMemAndSetNull(slcParamsSF);
             }
             else
             {

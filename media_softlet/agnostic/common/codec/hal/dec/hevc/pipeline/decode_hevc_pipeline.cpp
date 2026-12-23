@@ -513,18 +513,22 @@ MOS_STATUS HevcPipeline::DumpSliceParams(
             {
                 PCODEC_HEVC_SF_SLICE_PARAMS slcParamsSF =
                     (PCODEC_HEVC_SF_SLICE_PARAMS)MOS_AllocMemory(sizeof(CODEC_HEVC_SF_SLICE_PARAMS) * numSlices);
+                DECODE_CHK_NULL(slcParamsSF);
 
                 for (uint16_t i = 0; i < numSlices; i++)
                 {
                     slcParamsSF[i] = reinterpret_cast<CODEC_HEVC_SF_SLICE_PARAMS &>(sliceParams[i]);
                 }
 
+                // Fast dump copies the data synchronously, so the temporary buffer can be freed right after.
                 MediaDebugFastDump::Dump(
                     (uint8_t *)slcParamsSF,
                     slcFileName,
                     sizeof(CODEC_HEVC_SF_SLICE_PARAMS) * numSlices,
                     0,
                     MediaDebugSerializer<CODEC_HEVC_SF_SLICE_PARAMS>());
+
+                MOS_FreeMemAndSetNull(slcParamsSF);
             }
             else
             {
