@@ -446,13 +446,28 @@ MOS_STATUS HevcDecodeSliceLongG12::InitSliceTileParams(
 
     slc = sliceTileParams->slc;
     CODECHAL_DECODE_CHK_NULL_RETURN(slc);
-    CODECHAL_DECODE_ASSERT(sliceTileParams->numTiles == slc->num_entry_point_offsets + 1);
+    if (sliceTileParams->numTiles == 0 ||
+        sliceTileParams->numTiles - 1 > slc->num_entry_point_offsets ||
+        (!m_hevcPicParams->entropy_coding_sync_enabled_flag &&
+            sliceTileParams->numTiles != slc->num_entry_point_offsets + 1))
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
 
     tileX = sliceTileParams->tileX;
     tileY = sliceTileParams->tileY;
 
     if (m_hevcSubsetParams)
+    {
+        // The first tile reads an offset even when it is the only tile.
+        uint32_t offsetCount = sliceTileParams->numTiles > 1 ? sliceTileParams->numTiles - 1 : 1;
+        if (slc->EntryOffsetToSubsetArray >= CODEC_HEVC_MAX_ENTRY_POINT_OFFSETS ||
+            offsetCount > CODEC_HEVC_MAX_ENTRY_POINT_OFFSETS - slc->EntryOffsetToSubsetArray)
+        {
+            return MOS_STATUS_INVALID_PARAMETER;
+        }
         entryPointOffsets = &m_hevcSubsetParams->entry_point_offset_minus1[slc->EntryOffsetToSubsetArray];
+    }
     else
         entryPointOffsets = NULL;
 
