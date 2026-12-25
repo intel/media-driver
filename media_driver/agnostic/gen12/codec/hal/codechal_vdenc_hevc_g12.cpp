@@ -1891,15 +1891,19 @@ MOS_STATUS CodechalVdencHevcStateG12::GetStatusReport(
         return eStatus;
     }
 
-    // Allocate the tile size report memory
+    // Allocate the tile size report memory. The pointer is stored in the GPU-mapped
+    // status slot and mirrored in m_allocatedStatusTileInfo so that FreeResources()
+    // never frees a value read back from mapped memory.
     encodeStatusReport->SizeOfTileInfoBuffer = encodeStatusReport->NumberTilesInFrame * sizeof(CodechalTileInfo);
     if (encodeStatusReport->pHEVCTileinfo)
     {
         MOS_FreeMemory(encodeStatusReport->pHEVCTileinfo);
+        m_allocatedStatusTileInfo.erase(encodeStatusReport->pHEVCTileinfo);
         encodeStatusReport->pHEVCTileinfo = nullptr;
     }
     encodeStatusReport->pHEVCTileinfo = (CodechalTileInfo *)MOS_AllocAndZeroMemory(encodeStatusReport->SizeOfTileInfoBuffer);
     CODECHAL_ENCODE_CHK_NULL_RETURN(encodeStatusReport->pHEVCTileinfo);
+    m_allocatedStatusTileInfo.insert(encodeStatusReport->pHEVCTileinfo);
 
     // In case of CQP, PAK integration kernel is not called, so used tile size record from HW
     // PAK integration kernel does not handle stitching for single pipe mode
