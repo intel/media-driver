@@ -424,6 +424,39 @@ MOS_STATUS Vp9BasicFeature::SetPictureStructs()
 {
     DECODE_FUNC_CALL();
 
+    DECODE_CHK_NULL(m_vp9PicParams);
+    DECODE_CHK_STATUS(m_allocator->GetSurfaceInfo(&m_destSurface));
+    uint32_t frameWidth  = MOS_ALIGN_CEIL(uint32_t(m_vp9PicParams->FrameWidthMinus1) + 1, CODEC_VP9_MIN_BLOCK_WIDTH);
+    uint32_t frameHeight = MOS_ALIGN_CEIL(uint32_t(m_vp9PicParams->FrameHeightMinus1) + 1, CODEC_VP9_MIN_BLOCK_WIDTH);
+    uint32_t bytesPerPixel = 0;
+    switch (m_destSurface.Format)
+    {
+    case Format_NV12: bytesPerPixel = 1; break;
+    case Format_P010:
+    case Format_P016:
+    case Format_YUY2: bytesPerPixel = 2; break;
+    case Format_Y210:
+    case Format_Y216:
+    case Format_AYUV:
+    case Format_Y410: bytesPerPixel = 4; break;
+    case Format_Y416: bytesPerPixel = 8; break;
+    default: return MOS_STATUS_INVALID_PARAMETER;
+    }
+    if (frameWidth > m_destSurface.dwWidth || frameHeight > m_destSurface.dwHeight ||
+        uint64_t(frameWidth) * bytesPerPixel > m_destSurface.dwPitch)
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
+    if ((m_destSurface.Format == Format_NV12 || m_destSurface.Format == Format_P010 ||
+         m_destSurface.Format == Format_P016) &&
+        (m_destSurface.UPlaneOffset.iSurfaceOffset < m_destSurface.dwOffset ||
+         frameHeight > (uint64_t(m_destSurface.UPlaneOffset.iSurfaceOffset) - m_destSurface.dwOffset) /
+             m_destSurface.dwPitch + m_destSurface.RenderOffset.YUV.U.YOffset))
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
+
+
     m_curRenderPic = m_vp9PicParams->CurrPic;
     DECODE_CHK_COND(m_curRenderPic.FrameIdx >= CODECHAL_NUM_UNCOMPRESSED_SURFACE_VP9,
         "currPic.FrameIdx is out of range!");
@@ -442,11 +475,6 @@ MOS_STATUS Vp9BasicFeature::SetPictureStructs()
     m_destSurface.dwWidth  = m_vp9PicParams->FrameWidthMinus1 + 1;
     m_destSurface.dwHeight = m_vp9PicParams->FrameHeightMinus1 + 1;
 
-    if (m_destSurface.dwPitch != 0)
-    {
-        DECODE_CHK_COND((uint32_t)(m_destSurface.dwPitch * m_destSurface.dwHeight) < (m_width * m_height),
-            "The RT surface size is smaller than decoded picture size, insufficient surface size will cause read/write access violation.");
-    }
 
     //update MV temp buffer index
    if (!m_osInterface->pfnIsMismatchOrderProgrammingSupported())
