@@ -36,6 +36,11 @@ MOS_STATUS CodechalJpegSfcState::CheckAndInitialize(
 
     CODECHAL_HW_FUNCTION_ENTER;
 
+    CODECHAL_HW_CHK_NULL_RETURN(destSurface);
+    CODECHAL_HW_CHK_NULL_RETURN(picParams);
+    m_sfcPipeOut = false;
+    m_jpegInUse  = false;
+
     // Check if SFC output is supported
     if (MEDIA_IS_SKU(m_hwInterface->GetSkuTable(), FtrSFCPipe) &&
         !MEDIA_IS_SKU(m_hwInterface->GetSkuTable(), FtrDisableVDBox2SFC) &&
@@ -44,6 +49,20 @@ MOS_STATUS CodechalJpegSfcState::CheckAndInitialize(
             picParams->m_chromaType == jpegYUV400) &&
         picParams->m_totalScans == 1)
     {
+        m_sfcOutSurface = *destSurface;
+        CODECHAL_HW_CHK_STATUS_RETURN(CodecHalGetResourceInfo(m_osInterface, &m_sfcOutSurface));
+        uint32_t outputWidth  = picParams->m_frameWidth;
+        uint32_t outputHeight = picParams->m_frameHeight;
+        if (picParams->m_rotation == jpegRotation90 || picParams->m_rotation == jpegRotation270)
+        {
+            outputWidth  = picParams->m_frameHeight;
+            outputHeight = picParams->m_frameWidth;
+        }
+        if (outputWidth == 0 || outputHeight == 0 ||
+            outputWidth > m_sfcOutSurface.dwWidth || outputHeight > m_sfcOutSurface.dwHeight)
+        {
+            return MOS_STATUS_INVALID_PARAMETER;
+        }
         // Create the suedo SFC input surface (fill only the parameters will be used)
         m_sfcInSurface.dwWidth               = destSurface->dwWidth;
         m_sfcInSurface.dwHeight              = destSurface->dwHeight;
@@ -85,11 +104,11 @@ MOS_STATUS CodechalJpegSfcState::CheckAndInitialize(
             DecodeProcessingParams procParams;
             MOS_ZeroMemory(&procParams, sizeof(DecodeProcessingParams));
             procParams.m_inputSurface                 = &m_sfcInSurface;
-            procParams.m_outputSurface                = destSurface;
-            procParams.m_inputSurfaceRegion.m_width   = m_sfcInSurface.dwWidth;
-            procParams.m_inputSurfaceRegion.m_height  = m_sfcInSurface.dwHeight;
-            procParams.m_outputSurfaceRegion.m_width  = destSurface->dwWidth;
-            procParams.m_outputSurfaceRegion.m_height = destSurface->dwHeight;
+            procParams.m_outputSurface                = &m_sfcOutSurface;
+            procParams.m_inputSurfaceRegion.m_width   = outputWidth;
+            procParams.m_inputSurfaceRegion.m_height  = outputHeight;
+            procParams.m_outputSurfaceRegion.m_width  = outputWidth;
+            procParams.m_outputSurfaceRegion.m_height = outputHeight;
 
             if (IsSfcOutputSupported(&procParams, MhwSfcInterface::SFC_PIPE_MODE_VDBOX))
             {
