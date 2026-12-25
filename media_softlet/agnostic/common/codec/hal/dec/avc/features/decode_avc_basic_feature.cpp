@@ -391,7 +391,7 @@ namespace decode {
         DECODE_FUNC_CALL();
 
         PCODEC_AVC_SLICE_PARAMS slc = m_avcSliceParams;
-        uint16_t frameInMbs = (m_avcPicParams->pic_height_in_mbs_minus1 + 1) * (m_avcPicParams->pic_width_in_mbs_minus1 + 1);
+        uint32_t frameInMbs = (m_avcPicParams->pic_height_in_mbs_minus1 + 1) * (m_avcPicParams->pic_width_in_mbs_minus1 + 1);
 
         //reset to default value for incoming new frame
         bool invalidSlicePresent = false;
@@ -444,7 +444,7 @@ namespace decode {
                 if (slcCount < m_numSlices - 1)
                 {
                     // Skip remaining slices if the number of MBs already reaches the total before the last slice or slice overlap occurs.
-                    if (((slc->first_mb_in_slice + slc->NumMbsForSlice >= frameInMbs) || ((slc + 1)->first_mb_in_slice <= slc->first_mb_in_slice)))
+                    if (((static_cast<uint32_t>(slc->first_mb_in_slice) + slc->NumMbsForSlice >= frameInMbs) || ((slc + 1)->first_mb_in_slice <= slc->first_mb_in_slice)))
                     {
                         uint32_t count = slcCount + 1;
                         slc->first_mb_in_next_slice = 0;

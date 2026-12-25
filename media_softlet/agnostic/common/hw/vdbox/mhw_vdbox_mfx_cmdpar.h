@@ -61,6 +61,8 @@ enum SURFACE_FORMAT
     SURFACE_FORMAT_R8B8UNORM_CRCB   = 10,  //!< Sample_8x8 Only
     SURFACE_FORMAT_R8UNORM_CRCB     = 11,  //!< Sample_8x8 Only
     SURFACE_FORMAT_Y8UNORM          = 12,  //!< Sample_8x8 Only
+    SURFACE_FORMAT_P010             = 13,  //!< P010 for 420 10 bits
+    SURFACE_FORMAT_Y216             = 14,  //!< Y216 for 422 10 bit (upto 16 bit)
 };
 
 //!
