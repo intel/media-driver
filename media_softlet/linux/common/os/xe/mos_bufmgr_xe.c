@@ -3410,10 +3410,28 @@ mos_get_driver_info_xe(struct mos_bufmgr *bufmgr, struct LinuxDriverInfo *drvInf
         drvInfo->hasVebox = 1;
     }
 
-    drvInfo->hasHuc = 1;
-    if (1 == drvInfo->hasHuc)
+    drvInfo->hasHuc = 0;
+    drvInfo->hasProtectedHuc = 0;
+
+    // Query current HuC readiness instead of using a cached firmware version.
+    struct drm_xe_query_uc_fw_version huc_version;
+    struct drm_xe_device_query huc_query;
+    memclear(huc_version);
+    memclear(huc_query);
+    huc_version.uc_type = XE_QUERY_UC_TYPE_HUC;
+    huc_query.query = DRM_XE_DEVICE_QUERY_UC_FW_VERSION;
+    huc_query.size = sizeof(huc_version);
+    huc_query.data = (uintptr_t)&huc_version;
+
+    // The kernel returns a HuC version only when the firmware is running.
+    if (drmIoctl(fd, DRM_IOCTL_XE_DEVICE_QUERY, &huc_query) == 0)
     {
+        drvInfo->hasHuc = 1;
         drvInfo->hasProtectedHuc = 1;
+    }
+    else
+    {
+        MOS_DRM_NORMALMESSAGE("HuC firmware is unavailable, query errno: %d", errno);
     }
 
     // query config
