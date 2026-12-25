@@ -1368,6 +1368,14 @@ MOS_STATUS CodechalDecodeHevc::SetPictureStructs()
 
     CODECHAL_DECODE_FUNCTION_ENTER;
 
+    uint8_t maxBitDepthMinus8 = m_is12BitHevc ? 4 : (m_is10BitHevc ? 2 : 0);
+    if (m_hevcPicParams->bit_depth_luma_minus8 > maxBitDepthMinus8 ||
+        m_hevcPicParams->bit_depth_chroma_minus8 > maxBitDepthMinus8 ||
+        m_hevcPicParams->chroma_format_idc > m_chromaFormatinProfile)
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
+
     PCODEC_HEVC_PIC_PARAMS        picParams        = m_hevcPicParams;
     PCODEC_REF_LIST *             hevcRefList      = &m_hevcRefList[0];
     PCODECHAL_DECODE_HEVC_MV_LIST hevcMVBufferList = &m_hevcMvList[0];
