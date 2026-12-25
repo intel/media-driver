@@ -195,10 +195,16 @@ namespace decode
         DECODE_FUNC_CALL();
         MOS_STATUS eStatus = MOS_STATUS_SUCCESS;
 
+        if (m_vp8PicParams->wFrameWidthInMbsMinus1 >= CODEC_VP8_MAX_MBS_PER_DIMENSION ||
+            m_vp8PicParams->wFrameHeightInMbsMinus1 >= CODEC_VP8_MAX_MBS_PER_DIMENSION)
+        {
+            return MOS_STATUS_INVALID_PARAMETER;
+        }
+
         // m_resSegmentationIdStreamBuffer
         //(Num MacroBlocks) * (Cachline size) * (2 bit)
-        uint32_t numMacroblocks   = (m_vp8PicParams->wFrameWidthInMbsMinus1 + 1) * (m_vp8PicParams->wFrameHeightInMbsMinus1 + 1);
-        auto buffer_size = MOS_MAX(numMacroblocks * CODECHAL_CACHELINE_SIZE * 2 / 8, 64);
+        uint32_t numMacroblocks   = static_cast<uint32_t>(m_vp8PicParams->wFrameWidthInMbsMinus1 + 1) * (m_vp8PicParams->wFrameHeightInMbsMinus1 + 1);
+        auto buffer_size = MOS_MAX(numMacroblocks * (CODECHAL_CACHELINE_SIZE / 4), 64);
 
         if (m_resSegmentationIdStreamBuffer == nullptr)
         {

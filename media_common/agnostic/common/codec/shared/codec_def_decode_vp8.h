@@ -30,6 +30,9 @@
 #include "codec_def_common.h"
 
 #define CODEC_VP8_MVP_COUNT                     19
+// MFX VP8 picture dimensions use 8-bit macroblock fields.
+#define CODEC_VP8_MAX_MBS_PER_DIMENSION        256
+
 #define CODEC_VP8_MAX_PARTITION_NUMBER          9
 
 // VP8 Picture Parameters
