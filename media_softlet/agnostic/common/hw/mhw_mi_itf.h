@@ -100,6 +100,10 @@ public:
 
     virtual MOS_STATUS SetWatchdogTimerThreshold(uint32_t frameWidth, uint32_t frameHeight, bool isEncoder, uint32_t codecMode = CODECHAL_STANDARD_MAX, bool isTee = false) = 0;
 
+    //! \brief    Restore the default media reset watchdog threshold (undo a resolution-based
+    //!           SetWatchdogTimerThreshold for later commands built through this interface).
+    virtual MOS_STATUS SetDefaultWatchdogTimerThreshold() = 0;
+
     virtual MOS_STATUS SetWatchdogTimerRegisterOffset(MOS_GPU_CONTEXT gpuContext) = 0;
 
     virtual MOS_STATUS AddWatchdogTimerStartCmd(PMOS_COMMAND_BUFFER cmdBuffer) = 0;

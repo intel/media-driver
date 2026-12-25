@@ -231,6 +231,16 @@ public:
         return MOS_STATUS_SUCCESS;
     }
 
+    MOS_STATUS SetDefaultWatchdogTimerThreshold() override
+    {
+        MHW_FUNCTION_ENTER;
+
+        MediaResetParam.watchdogCountThreshold = MHW_MI_DEFAULT_WATCHDOG_THRESHOLD_IN_MS;
+        GetWatchdogThreshold(this->m_osItf);
+
+        return MOS_STATUS_SUCCESS;
+    }
+
     MOS_STATUS SetWatchdogTimerRegisterOffset(MOS_GPU_CONTEXT gpuContext) override
     {
         MHW_FUNCTION_ENTER;

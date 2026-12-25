@@ -121,6 +121,21 @@ MOS_STATUS VeboxCopyStateNext::CopyMainSurface(PMOS_RESOURCE src, PMOS_RESOURCE 
     outputSurface.OsResource = *dst;
     GetResourceInfo(&outputSurface);
 
+    // The generic prolog below starts the media reset watchdog. Without sizing it here the
+    // default threshold applies, which is too short for a VEBOX copy of an ultra-resolution
+    // surface (e.g. 16Kx16K Y416, 2 GiB): the watchdog ends the batch before the copy is done
+    // and the destination is only partially written. Use the platform's resolution-based
+    // threshold for surfaces beyond 8K. The threshold is kept in the shared MI interface, so
+    // smaller copies explicitly restore the default rather than inherit an earlier raised value.
+    if ((uint64_t)inputSurface.dwWidth * inputSurface.dwHeight > (uint64_t)7680 * 4320)
+    {
+        VEBOX_COPY_CHK_STATUS_RETURN(m_miItf->SetWatchdogTimerThreshold(inputSurface.dwWidth, inputSurface.dwHeight, false));
+    }
+    else
+    {
+        VEBOX_COPY_CHK_STATUS_RETURN(m_miItf->SetDefaultWatchdogTimerThreshold());
+    }
+
     // For RGB10/BGR10/Y210/Y410/A8, use other format instead. No need to check format again.
     AdjustSurfaceFormat(inputSurface);
 
