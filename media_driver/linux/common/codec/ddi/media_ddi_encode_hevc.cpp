@@ -1184,7 +1184,13 @@ VAStatus DdiEncodeHevc::ParseMiscParams(void *ptr)
     case VAEncMiscParameterTypeQualityLevel:
     {
         VAEncMiscParameterBufferQualityLevel *vaEncMiscParamQualityLevel = (VAEncMiscParameterBufferQualityLevel *)miscParamBuf->data;
-        m_encodeCtx->targetUsage                                         = (uint8_t)vaEncMiscParamQualityLevel->quality_level;
+        uint8_t                               targetUsage                = (uint8_t)vaEncMiscParamQualityLevel->quality_level;
+
+        // VA-API defines quality_level 0 as "use the default quality level"
+        if (0 == targetUsage)
+        {
+            targetUsage = TARGETUSAGE_RT_SPEED;
+        }
 
 #ifdef _FULL_OPEN_SOURCE
         if(seqParams->TargetUsage >= 1 && seqParams->TargetUsage <= 2)
@@ -1202,12 +1208,14 @@ VAStatus DdiEncodeHevc::ParseMiscParams(void *ptr)
         }
 #endif
 
-        // HEVC only supports TU=1, 4, and 7
-        if (1 != m_encodeCtx->targetUsage && 4 != m_encodeCtx->targetUsage && 7 != m_encodeCtx->targetUsage)
+        // HEVC only supports TU=1, 4, and 7. Reject anything else without storing it,
+        // so an unsupported value never reaches the sequence parameters.
+        if (1 != targetUsage && 4 != targetUsage && 7 != targetUsage)
         {
             DDI_ASSERTMESSAGE("unsupported target usage in HEVC encoder.");
             return VA_STATUS_ERROR_INVALID_PARAMETER;
         }
+        m_encodeCtx->targetUsage = targetUsage;
         break;
     }
     case VAEncMiscParameterTypeHRD:
