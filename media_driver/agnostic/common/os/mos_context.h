@@ -207,7 +207,7 @@ protected:
     //! \brief   For limited GPU VA resource can not be mapped during creation
     bool                            m_mapOnCreate = false;
 
-    //! \brief  check whether use inline codec status update or seperate BB
+    //! \brief  check whether use inline codec status update or separate BB
     bool                            m_inlineCodecStatusUpdate = false;
 
     //! \brief   Component info
