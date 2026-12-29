@@ -40,8 +40,7 @@ CmTracker::CmTracker(MOS_INTERFACE *osInterface):
 
 MOS_STATUS CmTracker::Initialize(uint32_t taskNum)
 {
-    m_maxTaskNum = taskNum;
-    uint32_t size = GetFrameTrackerOffset(0) + (m_maxTaskNum+1) * sizeof(_CmFrameTracker);
+    uint32_t size = GetFrameTrackerOffset(0) + (taskNum+1) * sizeof(_CmFrameTracker);
     MOS_ALLOC_GFXRES_PARAMS allocParams;
     MOS_ZeroMemory(&allocParams, sizeof(allocParams));
     allocParams.Type = MOS_GFXRES_BUFFER;
@@ -61,11 +60,15 @@ MOS_STATUS CmTracker::Initialize(uint32_t taskNum)
     lockParams.ReadOnly = 1;
     lockParams.ForceCached = true;
     m_data = (uint8_t*)m_osInterface->pfnLockResource(m_osInterface, &m_resource, &lockParams);
+    CM_CHK_NULL_RETURN_MOSERROR(m_data);
 
     MOS_ZeroMemory(m_data, size);
 
     // init the tracker producer
-    m_trackerProducer.Initialize(m_osInterface);
+    CM_CHK_MOSSTATUS_RETURN(m_trackerProducer.Initialize(m_osInterface));
+
+    // only expose the task slots once everything backing them is valid
+    m_maxTaskNum = taskNum;
 
     return MOS_STATUS_SUCCESS;
 }
@@ -112,6 +115,11 @@ MOS_STATUS CmTracker::AssignFrameTracker(uint32_t trackerIndex, uint32_t *taskId
 
 CM_HAL_TASK_STATUS CmTracker::Query(uint32_t taskId)
 {
+    if (m_data == nullptr) // never initialized, so nothing can be pending
+    {
+        return CM_TASK_FINISHED;
+    }
+
     _CmFrameTracker *frameTracker = (_CmFrameTracker *)(m_data + GetFrameTrackerOffset(taskId));
     if ((int)(frameTracker->tracker - *GetLatestTrackerAddr(frameTracker->trackerIndex)) <= 0 
         && frameTracker->end != CM_INVALID_INDEX)
@@ -154,6 +162,11 @@ void CmTracker::InvalidFrameTracker(uint32_t taskId)
 
 CM_RETURN_CODE CmTracker::WaitForAllTasksFinished()
 {
+    if (m_data == nullptr) // never initialized, so nothing to wait for
+    {
+        return CM_SUCCESS;
+    }
+
     uint32_t targetTaskId[MAX_TRACKER_NUMBER];
     uint32_t targetTracker[MAX_TRACKER_NUMBER];
 
