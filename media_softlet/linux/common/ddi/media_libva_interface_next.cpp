@@ -1020,6 +1020,9 @@ VAStatus MediaLibvaInterfaceNext::LoadFunction(VADriverContextP ctx)
     pVTable->vaCreateBuffer                  = CreateBuffer;
     pVTable->vaBufferSetNumElements          = BufferSetNumElements;
     pVTable->vaMapBuffer                     = MapBuffer;
+#if VA_CHECK_VERSION(1, 21, 0)
+    pVTable->vaMapBuffer2                    = MapBuffer2;
+#endif
     pVTable->vaUnmapBuffer                   = UnmapBuffer;
     pVTable->vaDestroyBuffer                 = DestroyBuffer;
     pVTable->vaBeginPicture                  = BeginPicture;
@@ -5209,6 +5212,41 @@ VAStatus MediaLibvaInterfaceNext::MapBuffer(
     DDI_FUNC_ENTER;
     return MapBufferInternal(ctx, buf_id, pbuf, MOS_LOCKFLAG_READONLY | MOS_LOCKFLAG_WRITEONLY);
 }
+
+#if VA_CHECK_VERSION(1, 21, 0)
+VAStatus MediaLibvaInterfaceNext::MapBuffer2(
+    VADriverContextP    ctx,
+    VABufferID          buf_id,
+    void                **pbuf,
+    uint32_t            flags)
+{
+    DDI_FUNC_ENTER;
+
+    if (flags & ~(VA_MAPBUFFER_FLAG_READ | VA_MAPBUFFER_FLAG_WRITE))
+    {
+        return VA_STATUS_ERROR_INVALID_PARAMETER;
+    }
+
+    uint32_t mosFlag = 0;
+    if (flags == VA_MAPBUFFER_FLAG_DEFAULT)
+    {
+        mosFlag = MOS_LOCKFLAG_READONLY | MOS_LOCKFLAG_WRITEONLY;
+    }
+    else
+    {
+        if (flags & VA_MAPBUFFER_FLAG_READ)
+        {
+            mosFlag |= MOS_LOCKFLAG_READONLY;
+        }
+        if (flags & VA_MAPBUFFER_FLAG_WRITE)
+        {
+            mosFlag |= MOS_LOCKFLAG_WRITEONLY;
+        }
+    }
+
+    return MapBufferInternal(ctx, buf_id, pbuf, mosFlag);
+}
+#endif
 
 VAStatus MediaLibvaInterfaceNext::MapBufferInternal(
     VADriverContextP ctx,

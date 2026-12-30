@@ -77,6 +77,9 @@ VAStatus MediaLibvaInterface::LoadFunction(VADriverContextP ctx)
     pVTable->vaCreateBuffer                  = MediaLibvaInterfaceNext::CreateBuffer;
     pVTable->vaBufferSetNumElements          = MediaLibvaInterfaceNext::BufferSetNumElements;
     pVTable->vaMapBuffer                     = MapBuffer;
+#if VA_CHECK_VERSION(1, 21, 0)
+    pVTable->vaMapBuffer2                    = MediaLibvaInterfaceNext::MapBuffer2;
+#endif
     pVTable->vaUnmapBuffer                   = UnmapBuffer;
     pVTable->vaDestroyBuffer                 = DestroyBuffer;
     pVTable->vaBeginPicture                  = MediaLibvaInterfaceNext::BeginPicture;
