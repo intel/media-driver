@@ -105,6 +105,10 @@ public:
     uint64_t    GetAuxTableBase();
 
 private:
+    static int AllocateCb(void *bufMgr, size_t size, size_t alignment, void **bo, void **cpuAddr, uint64_t *gpuAddr);
+
+    MOS_BUFMGR *m_bufMgr = nullptr;                       //!<  MOS buffer manager for page table BO allocations
+    uint16_t m_patIndex = PAT_INDEX_INVALID;              //!<  Coherent PAT index for userptr page table BOs
     GMM_CLIENT_CONTEXT *m_gmmClientContext = nullptr;     //!<  GMM Client Context for GMM Page table manager
     void *m_gmmPageTableMgr = nullptr;                    //!<  The GMM Page Table Manager
 MEDIA_CLASS_DEFINE_END(AuxTableMgr)

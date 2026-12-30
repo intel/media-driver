@@ -46,17 +46,17 @@
 //! \return int
 //!         Error status code. 0 if success, else errno.
 //!
-static int AllocateCb(void *bufMgr, size_t size, size_t alignment, void **bo, void **cpuAddr, uint64_t *gpuAddr)
+int AuxTableMgr::AllocateCb(void *bufMgr, size_t size, size_t alignment, void **bo, void **cpuAddr, uint64_t *gpuAddr)
 {
-    int             ret = 0;
     MOS_BUFMGR      *bm;
     void            *userptr;
     mos_linux_bo    *lbo;
+    AuxTableMgr     *auxTableMgr = static_cast<AuxTableMgr *>(bufMgr);
 
-    if (bufMgr == nullptr)
+    if (auxTableMgr == nullptr || auxTableMgr->m_bufMgr == nullptr)
         return -EINVAL;
 
-    bm = (MOS_BUFMGR *)bufMgr;
+    bm = auxTableMgr->m_bufMgr;
     userptr = MOS_AlignedAllocMemory(size, alignment);
     if (userptr == nullptr)
         return -ENOMEM;
@@ -67,6 +67,7 @@ static int AllocateCb(void *bufMgr, size_t size, size_t alignment, void **bo, vo
     alloc_uptr.tiling_mode = TILING_NONE;
     alloc_uptr.stride = size;
     alloc_uptr.size = size;
+    alloc_uptr.pat_index = auxTableMgr->m_patIndex;
 
     lbo = mos_bo_alloc_userptr(bm, &alloc_uptr);
     if (lbo == nullptr)
@@ -138,7 +139,18 @@ AuxTableMgr::AuxTableMgr(MOS_BUFMGR *bufMgr, GMM_CLIENT_CONTEXT *gmmClientContex
         }
         else
         {
-            deviceCb.pBufMgr = bufMgr;
+            m_bufMgr = bufMgr;
+            bool isCompressionEnable = false;
+            uint32_t patIndex = m_gmmClientContext->CachePolicyGetPATIndex(
+                nullptr,
+                GMM_RESOURCE_USAGE_UNKNOWN,
+                &isCompressionEnable,
+                true);
+            m_patIndex = (patIndex != GMM_PAT_ERROR && patIndex < PAT_INDEX_INVALID)
+                ? static_cast<uint16_t>(patIndex)
+                : PAT_INDEX_INVALID;
+
+            deviceCb.pBufMgr = this;
             deviceCb.DevCbPtrs_.pfnAllocate = AllocateCb;
             deviceCb.DevCbPtrs_.pfnDeallocate = DeallocateCb;
             deviceCb.DevCbPtrs_.pfnWaitFromCpu = WaitFromCpuCb;
