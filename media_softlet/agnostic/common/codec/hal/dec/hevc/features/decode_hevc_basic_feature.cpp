@@ -577,6 +577,13 @@ MOS_STATUS HevcBasicFeature::SetPictureStructs()
 {
     DECODE_FUNC_CALL();
 
+    if (m_hevcPicParams->bit_depth_luma_minus8 + 8 > m_bitDepth ||
+        m_hevcPicParams->bit_depth_chroma_minus8 + 8 > m_bitDepth ||
+        m_hevcPicParams->chroma_format_idc > m_chromaFormat)
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
+
     m_minCtbSize = 1 << (m_hevcPicParams->log2_min_luma_coding_block_size_minus3 + 3);
     m_width      = m_hevcPicParams->PicWidthInMinCbsY * m_minCtbSize;
     m_height     = m_hevcPicParams->PicHeightInMinCbsY * m_minCtbSize;
