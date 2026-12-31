@@ -336,6 +336,9 @@ MOS_STATUS AvcHucBrcUpdatePktXe3p_Lpm_Base::AddAllCmds_HUC_IMEM_STATE(PMOS_COMMA
         par.kernelDescriptor = setting->brcSettings.vdboxHucVdencBrcUpdateKernelDescriptor;
     }
 
+    // HUC_IMEM_STATE must not straddle two cachelines, see AddMiNoopsToCacheline
+    ENCODE_CHK_NULL_RETURN(m_hwInterface);
+    ENCODE_CHK_STATUS_RETURN(m_hwInterface->AddMiNoopsToCacheline(cmdBuffer));
     ENCODE_CHK_STATUS_RETURN(m_hucItf->MHW_ADDCMD_F(HUC_IMEM_STATE)(cmdBuffer));
 
     auto &mfxWaitParams               = m_miItf->MHW_GETPAR_F(MFX_WAIT)();

@@ -481,6 +481,7 @@ MOS_STATUS CodechalHwInterfaceNext::SetCacheabilitySettings(
         maxSize +=
             m_hucItf->MHW_GETSIZE_F(HUC_PIPE_MODE_SELECT)() +
             m_hucItf->MHW_GETSIZE_F(HUC_IMEM_STATE)() +
+            CODECHAL_CACHELINE_SIZE +  // MI_NOOPs that align HUC_IMEM_STATE to a cacheline
             m_hucItf->MHW_GETSIZE_F(HUC_DMEM_STATE)() +
             m_hucItf->MHW_GETSIZE_F(HUC_VIRTUAL_ADDR_STATE)() +
             m_hucItf->MHW_GETSIZE_F(HUC_IND_OBJ_BASE_ADDR_STATE)() +
@@ -539,6 +540,7 @@ MOS_STATUS CodechalHwInterfaceNext::SetCacheabilitySettings(
                 maxSize +=
                     m_hucItf->MHW_GETSIZE_F(HUC_PIPE_MODE_SELECT)() +
                     m_hucItf->MHW_GETSIZE_F(HUC_IMEM_STATE)() +
+                    CODECHAL_CACHELINE_SIZE +  // MI_NOOPs that align HUC_IMEM_STATE to a cacheline
                     m_hucItf->MHW_GETSIZE_F(HUC_DMEM_STATE)() +
                     m_hucItf->MHW_GETSIZE_F(HUC_VIRTUAL_ADDR_STATE)() +
                     m_hucItf->MHW_GETSIZE_F(HUC_IND_OBJ_BASE_ADDR_STATE)() +
@@ -720,6 +722,21 @@ MOS_STATUS CodechalHwInterfaceNext::GetVvcpPrimitiveCommandSize(
     return MOS_STATUS_SUCCESS;
 }
 
+MOS_STATUS CodechalHwInterfaceNext::AddMiNoopsToCacheline(
+    PMOS_COMMAND_BUFFER cmdBuffer)
+{
+    CODEC_HW_CHK_NULL_RETURN(cmdBuffer);
+    CODEC_HW_CHK_NULL_RETURN(m_miItf);
+
+    uint32_t alignSize = MOS_ALIGN_CEIL(cmdBuffer->iOffset, CODECHAL_CACHELINE_SIZE) - cmdBuffer->iOffset;
+    for (uint32_t i = 0; i < (alignSize / sizeof(uint32_t)); i++)
+    {
+        CODEC_HW_CHK_STATUS_RETURN(m_miItf->MHW_ADDCMD_F(MI_NOOP)(cmdBuffer));
+    }
+
+    return MOS_STATUS_SUCCESS;
+}
+
 MOS_STATUS CodechalHwInterfaceNext::AddHucDummyStreamOut(
     PMOS_COMMAND_BUFFER cmdBuffer)
 {
@@ -825,6 +842,7 @@ MOS_STATUS CodechalHwInterfaceNext::AddHucDummyStreamOut(
     streamObjParams.HucProcessing      = true;
     streamObjParams.HucBitstreamEnable = 1;
 
+    CODEC_HW_CHK_STATUS_RETURN(AddMiNoopsToCacheline(cmdBuffer));
     CODEC_HW_CHK_STATUS_RETURN(m_hucItf->MHW_ADDCMD_F(HUC_IMEM_STATE)(cmdBuffer));
     CODEC_HW_CHK_STATUS_RETURN(m_hucItf->MHW_ADDCMD_F(HUC_PIPE_MODE_SELECT)(cmdBuffer));
     CODEC_HW_CHK_STATUS_RETURN(m_hucItf->MHW_ADDCMD_F(HUC_DMEM_STATE)(cmdBuffer));

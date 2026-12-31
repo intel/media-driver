@@ -578,6 +578,24 @@ public:
     MOS_STATUS GetVvcpSliceLvlCmdSize(uint32_t *sliceLvlCmdSize);
 
     //!
+    //! \brief    Add MI_NOOPs up to the next cacheline boundary
+    //! \details  Called right before HUC_IMEM_STATE so that the command does not straddle two
+    //!           cachelines. If the VCS parses only the first cacheline before the HuC kernel
+    //!           load starts, the HuC HALT can come before the VCS waits for it, and the VCS then
+    //!           hangs on the following MFX_WAIT. GetHucStateCommandSize reserves one cacheline
+    //!           for these MI_NOOPs. The padding is based on iOffset, so the command buffer base
+    //!           must be cacheline aligned.
+    //!
+    //! \param    [in,out] cmdBuffer
+    //!           Command buffer
+    //!
+    //! \return   MOS_STATUS
+    //!           MOS_STATUS_SUCCESS if success, else fail reason
+    //!
+    MOS_STATUS AddMiNoopsToCacheline(
+        PMOS_COMMAND_BUFFER cmdBuffer);
+
+    //!
     //! \brief    Add Huc stream out copy cmds
     //! \details  Prepare and add Huc stream out copy cmds
     //!

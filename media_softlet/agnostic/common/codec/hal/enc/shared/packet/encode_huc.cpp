@@ -230,7 +230,10 @@ namespace encode
     MOS_STATUS EncodeHucPkt::AddAllCmds_HUC_IMEM_STATE(PMOS_COMMAND_BUFFER cmdBuffer) const
     {
         MHW_MI_CHK_NULL(cmdBuffer);
+        MHW_MI_CHK_NULL(m_hwInterface);
 
+        // HUC_IMEM_STATE must not straddle two cachelines, see AddMiNoopsToCacheline
+        MHW_MI_CHK_STATUS(m_hwInterface->AddMiNoopsToCacheline(cmdBuffer));
         SETPAR_AND_ADDCMD(HUC_IMEM_STATE, m_hucItf, cmdBuffer);
 
         auto &mfxWaitParams                 = m_miItf->MHW_GETPAR_F(MFX_WAIT)();

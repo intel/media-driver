@@ -131,6 +131,9 @@ MOS_STATUS HucVp9ProbUpdatePktPpgtt::AddCmd_HUC_IMEM_STATE(MOS_COMMAND_BUFFER &c
     auto &par = m_hucItf->MHW_GETPAR_F(HUC_IMEM_STATE)();
     par                  = {};
     par.kernelDescriptor = index;
+    // HUC_IMEM_STATE must not straddle two cachelines, see AddMiNoopsToCacheline
+    DECODE_CHK_NULL(m_hwInterface);
+    DECODE_CHK_STATUS(m_hwInterface->AddMiNoopsToCacheline(&cmdBuffer));
     DECODE_CHK_STATUS(m_hucItf->MHW_ADDCMD_F(HUC_IMEM_STATE)(&cmdBuffer));
 
     auto &mfxWaitParams               = m_miItf->MHW_GETPAR_F(MFX_WAIT)();
