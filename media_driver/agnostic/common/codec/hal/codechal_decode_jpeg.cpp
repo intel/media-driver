@@ -527,7 +527,7 @@ MOS_STATUS CodechalDecodeJpeg::SetFrameStates()
     m_statusReportFeedbackNumber = m_jpegPicParams->m_statusReportFeedbackNumber;
 
 #ifdef _DECODE_PROCESSING_SUPPORTED
-    m_sfcState->CheckAndInitialize(&m_destSurface, m_jpegPicParams);
+    CODECHAL_DECODE_CHK_STATUS_RETURN(m_sfcState->CheckAndInitialize(&m_destSurface, m_jpegPicParams));
 #endif
 
     CODECHAL_DEBUG_TOOL(

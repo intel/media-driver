@@ -75,6 +75,7 @@ public:
         PMHW_SFC_STATE_PARAMS   sfcStateParams);
 
     MOS_SURFACE m_sfcInSurface;  //!< SFC virtual input surface (as VDBox output surface)
+    MOS_SURFACE m_sfcOutSurface = {};  //!< Allocated SFC output geometry
 };
 
 #endif
