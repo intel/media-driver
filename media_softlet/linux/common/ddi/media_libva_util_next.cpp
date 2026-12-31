@@ -439,6 +439,14 @@ VAStatus MediaLibvaUtilNext::GenerateGmmParamsForCompressionExternalSurface(
         gmmCustomParams.Flags.Info.NotCompressed = 0;
     }
 
+    if (!MEDIA_IS_SKU(&mediaDrvCtx->SkuTable, FtrXe2Compression) &&
+        (VA_SURFACE_ATTRIB_MEM_TYPE_DRM_PRIME == mediaSurface->pSurfDesc->uiVaMemType ||
+         VA_SURFACE_ATTRIB_MEM_TYPE_DRM_PRIME_2 == mediaSurface->pSurfDesc->uiVaMemType ||
+         VA_SURFACE_ATTRIB_MEM_TYPE_DRM_PRIME_3 == mediaSurface->pSurfDesc->uiVaMemType))
+    {
+        gmmCustomParams.Flags.Info.Cacheable = true;
+    }
+
     switch (params.tileFormat)
     {
         case TILING_Y:
