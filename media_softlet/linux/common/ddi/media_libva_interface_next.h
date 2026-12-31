@@ -2147,6 +2147,30 @@ public:
         VABufferID        buf_id,
         void              **pbuf);
 
+#if VA_CHECK_VERSION(1, 21, 0)
+    //!
+    //! \brief  Map data store of the buffer into the client's address space with flags
+    //!         vaCreateBuffer() needs to be called with "data" set to nullptr before calling vaMapBuffer2()
+    //!
+    //! \param  [in] ctx
+    //!         Pointer to VA driver context
+    //! \param  [in] buf_id
+    //!         VA buffer ID
+    //! \param  [out] pbuf
+    //!         Address of buffer
+    //! \param  [in] flags
+    //!         VA_MAPBUFFER_FLAG_* flags
+    //!
+    //! \return VAStatus
+    //!     VA_STATUS_SUCCESS if success, else fail reason
+    //!
+    static VAStatus MapBuffer2(
+        VADriverContextP  ctx,
+        VABufferID        buf_id,
+        void              **pbuf,
+        uint32_t          flags);
+#endif
+
     //!
     //! \brief  Map data store of the buffer into the client's address space
     //!         vaCreateBuffer() needs to be called with "data" set to nullptr before calling vaMapBuffer()

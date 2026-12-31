@@ -557,6 +557,29 @@ VAStatus DdiMedia_MapBuffer (
     void                **pbuf
 );
 
+#if VA_CHECK_VERSION(1, 21, 0)
+//! \brief  Map buffer with explicit read/write flags (VA-API >= 1.21 vtable callback)
+//!
+//! \param  [in] ctx
+//!     Pointer to VA driver context
+//! \param  [in] buf_id
+//!     VA buffer ID
+//! \param  [out] pbuf
+//!     Pointer to buffer
+//! \param  [in] flags
+//!     VA_MAPBUFFER_FLAG_* bitmask
+//!
+//! \return VAStatus
+//!     VA_STATUS_SUCCESS if success, else fail reason
+//!
+VAStatus DdiMedia_MapBuffer2VTable (
+    VADriverContextP    ctx,
+    VABufferID          buf_id,
+    void                **pbuf,
+    uint32_t            flags
+);
+#endif
+
 //! \brief  Unmap buffer
 //!
 //! \param  [in] ctx
