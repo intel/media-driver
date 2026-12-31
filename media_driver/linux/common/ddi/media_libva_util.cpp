@@ -1190,6 +1190,9 @@ void* DdiMediaUtil_LockSurface(DDI_MEDIA_SURFACE* surface, uint32_t flag)
 {
     DDI_CHK_NULL(surface, "nullptr surface", nullptr);
     DDI_CHK_NULL(surface->pMediaCtx, "nullptr surface->pMediaCtx", nullptr);
+
+    const bool isWriteLock = !(flag & MOS_LOCKFLAG_READONLY) || (flag & MOS_LOCKFLAG_WRITEONLY);
+
     if (MEDIA_IS_SKU(&surface->pMediaCtx->SkuTable, FtrLocalMemory))
     {
         if ((MosUtilities::MosAtomicIncrement(&surface->iRefCount) == 1) && (false == surface->bMapped))
@@ -1198,6 +1201,10 @@ void* DdiMediaUtil_LockSurface(DDI_MEDIA_SURFACE* surface, uint32_t flag)
         }
         else
         {
+            if (surface->bMapped && isWriteLock)
+            {
+                surface->uiMapFlag |= MOS_LOCKFLAG_WRITEONLY;
+            }
             DDI_VERBOSEMESSAGE("line %d, invalide operation for lockSurface. the surface reference count = %d", __LINE__, surface->iRefCount);
         }
     }
@@ -1207,9 +1214,9 @@ void* DdiMediaUtil_LockSurface(DDI_MEDIA_SURFACE* surface, uint32_t flag)
          {
              DdiMediaUtil_LockSurfaceInternal(surface, flag);
          }
-         else
+         else if (surface->bMapped && isWriteLock)
          {
-             // do nothing here
+             surface->uiMapFlag |= MOS_LOCKFLAG_WRITEONLY;
          }
          surface->iRefCount++;
     }
@@ -1362,25 +1369,35 @@ void DdiMediaUtil_UnlockSurfaceInternal(DDI_MEDIA_SURFACE  *surface)
     }
     else
     {
+        const bool isReadOnly = (surface->uiMapFlag & MOS_LOCKFLAG_READONLY) &&
+                                !(surface->uiMapFlag & MOS_LOCKFLAG_WRITEONLY);
+
         if (surface->TileType == TILING_NONE)
         {
            mos_bo_unmap(surface->bo);
         }
         else if (surface->pShadowBuffer != nullptr)
         {
-            SwizzleSurfaceByHW(surface, true);
-
             mos_bo_unmap(surface->pShadowBuffer->bo);
+
+            if (!isReadOnly)
+            {
+                SwizzleSurfaceByHW(surface, true);
+            }
+
             mos_bo_unmap(surface->bo);
         }
         else if (surface->pSystemShadow)
         {
-            SwizzleSurface(surface->pMediaCtx,
-                           surface->pGmmResourceInfo,
-                           surface->bo->virt,
-                           (MOS_TILE_TYPE)surface->TileType,
-                           (uint8_t *)surface->pSystemShadow,
-                           true);
+            if (!isReadOnly)
+            {
+                SwizzleSurface(surface->pMediaCtx,
+                               surface->pGmmResourceInfo,
+                               surface->bo->virt,
+                               (MOS_TILE_TYPE)surface->TileType,
+                               (uint8_t *)surface->pSystemShadow,
+                               true);
+            }
 
             MOS_FreeMemory(surface->pSystemShadow);
             surface->pSystemShadow = nullptr;
@@ -1444,6 +1461,11 @@ void* DdiMediaUtil_LockBuffer(DDI_MEDIA_BUFFER *buf, uint32_t flag)
     }
     else
     {
+        if (nullptr != buf->pSurface &&
+            (!(flag & MOS_LOCKFLAG_READONLY) || (flag & MOS_LOCKFLAG_WRITEONLY)))
+        {
+            buf->pSurface->uiMapFlag |= MOS_LOCKFLAG_WRITEONLY;
+        }
         buf->iRefCount++;
     }
 
