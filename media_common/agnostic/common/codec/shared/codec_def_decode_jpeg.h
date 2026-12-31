@@ -83,5 +83,89 @@ typedef struct tagJPEG_DECODE_QUERY_STATUS
     uint8_t  reserved8bits;
     uint16_t reserved16bits;
 } JPEG_DECODE_QUERY_STATUS, *PJPEG_DECODE_QUERY_STATUS;
+
+inline bool CodecDecodeJpegScanParamsValid(
+    const CodecDecodeJpegPicParams &picture, const CodecDecodeJpegScanParameter &scans)
+{
+    if (picture.m_frameWidth == 0 || picture.m_frameHeight == 0 ||
+        (picture.m_numCompInFrame != 1 && picture.m_numCompInFrame != 3) ||
+        scans.NumScans == 0 || scans.NumScans > jpegNumComponent)
+    {
+        return false;
+    }
+    uint32_t horizontal[jpegNumComponent] = {1, 1, 1};
+    uint32_t vertical[jpegNumComponent]   = {1, 1, 1};
+    switch (picture.m_chromaType)
+    {
+    case jpegYUV400:
+        if (picture.m_numCompInFrame != 1) return false;
+        break;
+    case jpegYUV420: horizontal[0] = 2; vertical[0] = 2; break;
+    case jpegYUV422H2Y: horizontal[0] = 2; break;
+    case jpegYUV422V2Y: vertical[0] = 2; break;
+    case jpegYUV411: horizontal[0] = 4; break;
+    case jpegYUV422H4Y:
+        horizontal[0] = 2;
+        vertical[0] = vertical[1] = vertical[2] = 2;
+        break;
+    case jpegYUV422V4Y:
+        horizontal[0] = horizontal[1] = horizontal[2] = 2;
+        vertical[0] = 2;
+        break;
+    case jpegYUV444:
+    case jpegRGB:
+    case jpegBGR: break;
+    default: return false;
+    }
+    if (picture.m_chromaType != jpegYUV400 && picture.m_numCompInFrame != 3)
+    {
+        return false;
+    }
+    for (uint32_t i = 0; i < picture.m_numCompInFrame; ++i)
+    {
+        for (uint32_t j = 0; j < i; ++j)
+        {
+            if (picture.m_componentIdentifier[i] == picture.m_componentIdentifier[j]) return false;
+        }
+    }
+    uint32_t maxHorizontal = horizontal[0];
+    uint32_t maxVertical   = vertical[0];
+    for (uint32_t i = 0; i < scans.NumScans; ++i)
+    {
+        const auto &scan = scans.ScanHeader[i];
+        if (scan.NumComponents == 0 || scan.NumComponents > picture.m_numCompInFrame ||
+            scan.ScanHoriPosition > 0x1fff || scan.ScanVertPosition > 0x1fff ||
+            scan.ScanHoriPosition >= picture.m_frameWidth || scan.ScanVertPosition >= picture.m_frameHeight ||
+            scan.MCUCount == 0 || scan.MCUCount > 0x3ffffff)
+        {
+            return false;
+        }
+        uint32_t componentIndex = 0;
+        uint32_t selected = 0;
+        for (uint32_t j = 0; j < scan.NumComponents; ++j)
+        {
+            uint32_t index = 0;
+            while (index < picture.m_numCompInFrame &&
+                   picture.m_componentIdentifier[index] != scan.ComponentSelector[j]) ++index;
+            if (index == picture.m_numCompInFrame || (selected & (1u << index))) return false;
+            selected |= 1u << index;
+            componentIndex = index;
+        }
+        // A single-component scan counts component blocks rather than interleaved MCUs.
+        uint32_t denominatorX = maxHorizontal * CODEC_DECODE_JPEG_BLOCK_SIZE;
+        uint32_t denominatorY = maxVertical * CODEC_DECODE_JPEG_BLOCK_SIZE;
+        uint64_t width  = picture.m_frameWidth;
+        uint64_t height = picture.m_frameHeight;
+        if (scan.NumComponents == 1)
+        {
+            width  *= horizontal[componentIndex];
+            height *= vertical[componentIndex];
+        }
+        uint64_t columns = (width + denominatorX - 1) / denominatorX;
+        uint64_t rows    = (height + denominatorY - 1) / denominatorY;
+        if (scan.MCUCount > columns * rows) return false;
+    }
+    return true;
+}
 #endif  // __CODEC_DEF_DECODE_JPEG_H__
 
