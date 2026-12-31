@@ -1138,6 +1138,17 @@ MOS_STATUS CodechalDecodeVp8::SetFrameStates()
 
     CODECHAL_DECODE_CHK_NULL_RETURN(m_vp8PicParams);
 
+    CODECHAL_DECODE_CHK_STATUS_RETURN(CodecHalGetResourceInfo(m_osInterface, &m_destSurface));
+    uint32_t frameWidth  = (uint32_t(m_vp8PicParams->wFrameWidthInMbsMinus1) + 1) * CODECHAL_MACROBLOCK_WIDTH;
+    uint32_t frameHeight = (uint32_t(m_vp8PicParams->wFrameHeightInMbsMinus1) + 1) * CODECHAL_MACROBLOCK_HEIGHT;
+    if (m_destSurface.Format != Format_NV12 ||
+        frameWidth > m_destSurface.dwWidth || frameHeight > m_destSurface.dwHeight ||
+        frameWidth > m_destSurface.dwPitch || m_destSurface.UPlaneOffset.iYOffset <= 0 ||
+        frameHeight > (uint32_t)m_destSurface.UPlaneOffset.iYOffset)
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
+
     PCODEC_REF_LIST destEntry = m_vp8RefList[m_vp8PicParams->CurrPic.FrameIdx];
     CODEC_PICTURE   currPic   = m_vp8PicParams->CurrPic;
 

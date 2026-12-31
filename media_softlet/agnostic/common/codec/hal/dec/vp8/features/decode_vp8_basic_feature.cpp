@@ -111,6 +111,23 @@ MOS_STATUS Vp8BasicFeature::SetPictureStructs(CodechalDecodeParams *decodeParams
 
     DECODE_CHK_NULL(m_vp8PicParams);
 
+    DECODE_CHK_STATUS(m_allocator->GetSurfaceInfo(&m_destSurface));
+    uint32_t frameWidth  = (uint32_t(m_vp8PicParams->wFrameWidthInMbsMinus1) + 1) * CODECHAL_MACROBLOCK_WIDTH;
+    uint32_t frameHeight = (uint32_t(m_vp8PicParams->wFrameHeightInMbsMinus1) + 1) * CODECHAL_MACROBLOCK_HEIGHT;
+    if (m_destSurface.Format != Format_NV12 ||
+        frameWidth > m_destSurface.dwWidth || frameHeight > m_destSurface.dwHeight ||
+        frameWidth > m_destSurface.dwPitch ||
+        m_destSurface.UPlaneOffset.iSurfaceOffset < m_destSurface.dwOffset)
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
+    uint64_t chromaStartRow = (uint64_t(m_destSurface.UPlaneOffset.iSurfaceOffset) - m_destSurface.dwOffset) /
+        m_destSurface.dwPitch + m_destSurface.RenderOffset.YUV.U.YOffset;
+    if (frameHeight > chromaStartRow)
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
+
     m_deblockingEnabled = !m_vp8PicParams->LoopFilterDisable ? true : false;
 
     if (decodeParams->m_bitstreamLockingInUse)
