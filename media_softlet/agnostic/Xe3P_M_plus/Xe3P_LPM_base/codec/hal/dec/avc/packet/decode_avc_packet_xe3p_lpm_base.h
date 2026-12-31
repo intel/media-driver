@@ -27,7 +27,6 @@
 #ifndef __DECODE_AVC_PACKET_XE3P_LPM_BASE_H__
 #define __DECODE_AVC_PACKET_XE3P_LPM_BASE_H__
 
-#include "mhw_vdbox_xe_lpm_plus_base.h"
 #include "codec_hw_xe3p_lpm_base.h"
 #include "decode_avc_packet.h"
 #include "decode_avc_aqm_packet_xe3p_lpm_base.h"

@@ -32,7 +32,6 @@
 #include "decode_status_report_defs.h"
 #include "decode_resource_auto_lock.h"
 #include "hal_oca_interface_next.h"
-#include "mhw_vdbox_vdenc_hwcmd_xe_lpm_plus.h"
 #include "decode_hevc_picture_packet_xe3p_lpm_base.h"
 #include "mhw_vdbox_xe3p_lpm_base.h"
 
