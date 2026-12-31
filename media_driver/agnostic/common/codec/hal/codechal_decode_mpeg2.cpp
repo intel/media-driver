@@ -393,11 +393,14 @@ MOS_STATUS CodechalDecodeMpeg2::AllocateResources ()
             size));
     }
 
+    // Fixed row stores cover every picture width accepted by the MPEG2 decoder.
+    const uint32_t scratchWidthInMb = CODECHAL_GET_WIDTH_IN_MACROBLOCKS(CODEC_2K_MAX_PIC_WIDTH);
+
     // Deblocking Filter Row Store Scratch buffer
     //(Num MacroBlock Width) * (Num Cachlines) * (Cachline size)
     CODECHAL_DECODE_CHK_STATUS_MESSAGE_RETURN(AllocateBuffer(
                                                   &m_resMfdDeblockingFilterRowStoreScratchBuffer,
-                                                  m_picWidthInMb * 7 * CODECHAL_CACHELINE_SIZE,
+                                                  scratchWidthInMb * 7 * CODECHAL_CACHELINE_SIZE,
                                                   "DeblockingFilterScratch"),
         "Failed to allocate BSD/MPC Row Store Scratch Buffer.");
 
@@ -406,7 +409,7 @@ MOS_STATUS CodechalDecodeMpeg2::AllocateResources ()
     // IVB+ platforms need to have double MPR size for MBAFF
     CODECHAL_DECODE_CHK_STATUS_MESSAGE_RETURN(AllocateBuffer(
                                                   &m_resBsdMpcRowStoreScratchBuffer,
-                                                  ((uint32_t)(m_picWidthInMb * CODECHAL_CACHELINE_SIZE)) * 2,
+                                                  ((uint32_t)(scratchWidthInMb * CODECHAL_CACHELINE_SIZE)) * 2,
                                                   "MprScratchBuffer"),
         "Failed to allocate AVC BSD MPR Row Store Scratch Buffer.");
 

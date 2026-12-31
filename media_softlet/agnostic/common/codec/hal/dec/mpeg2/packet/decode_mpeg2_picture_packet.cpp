@@ -87,24 +87,27 @@ MOS_STATUS Mpeg2DecodePicPkt::AllocateFixedResources()
 {
     DECODE_FUNC_CALL();
 
-    uint16_t picWidthInMb  = m_mpeg2BasicFeature->m_picWidthInMb;
-    uint16_t picHeightInMb = m_mpeg2BasicFeature->m_picHeightInMb;
-
-    // Deblocking Filter Row Store Scratch buffer
-    // (Num MacroBlock Width) * (Num Cachlines) * (Cachline size)
-    m_resMfdDeblockingFilterRowStoreScratchBuffer= m_allocator->AllocateBuffer(
+    // Fixed resources must cover every supported picture width in this context.
+    const uint32_t picWidthInMb = CODECHAL_GET_WIDTH_IN_MACROBLOCKS(CODEC_2K_MAX_PIC_WIDTH);
+    auto deblockingBuffer = m_allocator->AllocateBuffer(
         picWidthInMb * 7 * CODECHAL_CACHELINE_SIZE,
         "DeblockingFilterScratch",
         resourceInternalReadWriteCache,
         notLockableVideoMem);
+    DECODE_CHK_NULL(deblockingBuffer);
 
-    // MPR Row Store Scratch buffer
-    // (FrameWidth in MB) * (CacheLine size per MB) * 2
-    m_resBsdMpcRowStoreScratchBuffer= m_allocator->AllocateBuffer(
-        ((uint32_t)(picWidthInMb * CODECHAL_CACHELINE_SIZE)) * 2,
+    auto bsdBuffer = m_allocator->AllocateBuffer(
+        picWidthInMb * CODECHAL_CACHELINE_SIZE * 2,
         "MprScratchBuffer",
         resourceInternalReadWriteCache,
         notLockableVideoMem);
+    if (bsdBuffer == nullptr)
+    {
+        m_allocator->Destroy(deblockingBuffer);
+        return MOS_STATUS_NO_SPACE;
+    }
+    m_resMfdDeblockingFilterRowStoreScratchBuffer = deblockingBuffer;
+    m_resBsdMpcRowStoreScratchBuffer = bsdBuffer;
 
     return MOS_STATUS_SUCCESS;
 }
