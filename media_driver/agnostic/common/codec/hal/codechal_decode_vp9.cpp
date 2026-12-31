@@ -991,6 +991,32 @@ MOS_STATUS CodechalDecodeVp9 :: CopyDataSurface()
 
     CODECHAL_DECODE_FUNCTION_ENTER;
 
+    // Validate the transfer and its aligned cursor before preparing GPU commands.
+    CODECHAL_DECODE_CHK_COND_RETURN(
+        m_dataSize > UINT32_MAX - (MHW_CACHELINE_SIZE - 1) ||
+        m_copyDataOffset > m_copyDataBufferSize ||
+        MOS_ALIGN_CEIL(m_dataSize, MHW_CACHELINE_SIZE) > m_copyDataBufferSize - m_copyDataOffset,
+        "Bitstream size exceeds copy data buffer size!");
+
+    MOS_SURFACE sourceDetails = {};
+    MOS_SURFACE destinationDetails = {};
+    sourceDetails.Format = Format_Invalid;
+    destinationDetails.Format = Format_Invalid;
+    CODECHAL_DECODE_CHK_STATUS_RETURN(m_osInterface->pfnGetResourceInfo(
+        m_osInterface, &m_resDataBuffer, &sourceDetails));
+    CODECHAL_DECODE_CHK_STATUS_RETURN(m_osInterface->pfnGetResourceInfo(
+        m_osInterface, &m_resCopyDataBuffer, &destinationDetails));
+    CODECHAL_DECODE_CHK_COND_RETURN(
+        m_dataOffset > sourceDetails.dwSize || m_dataSize > sourceDetails.dwSize - m_dataOffset ||
+        m_copyDataOffset > destinationDetails.dwSize || m_dataSize > destinationDetails.dwSize - m_copyDataOffset,
+        "Bitstream copy exceeds resource size!");
+
+    // HuC adds the page-relative offsets before aligning its address ranges.
+    CODECHAL_DECODE_CHK_COND_RETURN(
+        (uint64_t)m_dataSize + m_dataOffset + m_dataOffset % MHW_PAGE_SIZE > UINT32_MAX - (MHW_PAGE_SIZE - 1) ||
+        (uint64_t)m_dataSize + m_copyDataOffset + m_copyDataOffset % MHW_PAGE_SIZE > UINT32_MAX - (MHW_PAGE_SIZE - 1),
+        "Bitstream copy address range is too large!");
+
     CODECHAL_DECODE_CHK_STATUS_RETURN(m_osInterface->pfnSetGpuContext(
         m_osInterface,
         m_videoContextForWa));
@@ -1080,17 +1106,41 @@ MOS_STATUS CodechalDecodeVp9 :: CheckAndCopyBitStream()
     // No BSBytesInBuffer is sent from App, driver here just give an estimation.
     if (badSliceChopping != 0)
     {
-        m_vp9PicParams->BSBytesInBuffer =
-            (m_vp9PicParams->FrameWidthMinus1 + 1) * (m_vp9PicParams->FrameHeightMinus1 + 1) * 6;
+        uint64_t estimatedSize =
+            ((uint64_t)m_vp9PicParams->FrameWidthMinus1 + 1) * (m_vp9PicParams->FrameHeightMinus1 + 1) * 6;
+        CODECHAL_DECODE_CHK_COND_RETURN(
+            estimatedSize > UINT32_MAX - (MHW_CACHELINE_SIZE - 1), "Bitstream size is too large!");
+        m_vp9PicParams->BSBytesInBuffer = (uint32_t)estimatedSize;
     }
+
+    CODECHAL_DECODE_CHK_COND_RETURN(
+        m_vp9PicParams->BSBytesInBuffer > UINT32_MAX - (MHW_CACHELINE_SIZE - 1),
+        "Bitstream size is too large!");
 
     if (IsFirstExecuteCall()) // first exec call
     {
         if (m_dataSize < m_vp9PicParams->BSBytesInBuffer)  // Current bitstream buffer is not big enough
         {
             // Allocate or reallocate the copy data buffer.
-            if (m_copyDataBufferSize < MOS_ALIGN_CEIL(m_vp9PicParams->BSBytesInBuffer, 64))
+            uint32_t requiredSize = MOS_ALIGN_CEIL(m_vp9PicParams->BSBytesInBuffer, MHW_CACHELINE_SIZE);
+            if (Mos_ResourceIsNull(&m_resCopyDataBuffer) || m_copyDataBufferSize < requiredSize)
             {
+                MOS_RESOURCE newCopyDataBuffer = {};
+                MOS_STATUS allocationStatus = AllocateBuffer(&newCopyDataBuffer, requiredSize, "Vp9CopyDataBuffer");
+                if (allocationStatus != MOS_STATUS_SUCCESS)
+                {
+                    m_osInterface->pfnFreeResource(m_osInterface, &newCopyDataBuffer);
+                    // A failed BO allocation can leave only its GMM description.
+                    if (newCopyDataBuffer.pGmmResInfo != nullptr)
+                    {
+                        auto gmmClientContext = m_osInterface->pfnGetGmmClientContext(m_osInterface);
+                        if (gmmClientContext != nullptr)
+                        {
+                            gmmClientContext->DestroyResInfoObject(newCopyDataBuffer.pGmmResInfo);
+                        }
+                    }
+                    return allocationStatus;
+                }
                 if (!Mos_ResourceIsNull(&m_resCopyDataBuffer))
                 {
                     m_osInterface->pfnFreeResource(
@@ -1098,13 +1148,8 @@ MOS_STATUS CodechalDecodeVp9 :: CheckAndCopyBitStream()
                         &m_resCopyDataBuffer);
                 }
 
-                m_copyDataBufferSize = MOS_ALIGN_CEIL(m_vp9PicParams->BSBytesInBuffer, 64);
-
-                CODECHAL_DECODE_CHK_STATUS_MESSAGE_RETURN(AllocateBuffer(
-                                                              &m_resCopyDataBuffer,
-                                                              m_copyDataBufferSize,
-                                                              "Vp9CopyDataBuffer"),
-                    "Failed to allocate Vp9 copy data Buffer.");
+                m_resCopyDataBuffer = newCopyDataBuffer;
+                m_copyDataBufferSize = requiredSize;
             }
 
             // Copy bitstream into the copy buffer
@@ -1121,7 +1166,7 @@ MOS_STATUS CodechalDecodeVp9 :: CheckAndCopyBitStream()
     else // second and later exec calls
     {
         CODECHAL_DECODE_CHK_COND_RETURN(
-            (m_copyDataOffset + m_dataSize > m_copyDataBufferSize),
+            (m_copyDataOffset > m_copyDataBufferSize || m_dataSize > m_copyDataBufferSize - m_copyDataOffset),
             "Bitstream size exceeds copy data buffer size!");
 
         // Copy bitstream into the copy buffer
