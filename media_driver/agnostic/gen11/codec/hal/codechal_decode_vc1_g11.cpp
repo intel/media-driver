@@ -1244,7 +1244,39 @@ MOS_STATUS CodechalDecodeVc1G11::PerformVc1Olp()
         (uint16_t)(((m_mode << 4) & 0xF0) | OLP_TYPE));
     m_osInterface->pfnResetPerfBufferID(m_osInterface);
 
-    CodecHalGetResourceInfo(m_osInterface, &m_deblockSurface);  // DstSurface
+    CODECHAL_DECODE_CHK_STATUS_RETURN(CodecHalGetResourceInfo(m_osInterface, &m_deblockSurface));
+    MOS_SURFACE dstInfo = {};
+    dstInfo.Format = Format_Invalid;
+    CODECHAL_DECODE_CHK_STATUS_RETURN(m_osInterface->pfnGetResourceInfo(
+        m_osInterface, &m_deblockSurface.OsResource, &dstInfo));
+    if (m_destSurface.Format != Format_NV12 || m_deblockSurface.Format != Format_NV12 ||
+        m_deblockSurface.dwWidth < m_width || m_deblockSurface.dwHeight < m_height ||
+        m_deblockSurface.dwPitch < m_deblockSurface.dwWidth ||
+        !m_deblockSurface.dwPitch || m_deblockSurface.UPlaneOffset.iYOffset < 0)
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
+    const uint64_t dstUvBase = uint64_t(m_deblockSurface.dwPitch) *
+        MOS_ALIGN_FLOOR(m_deblockSurface.UPlaneOffset.iYOffset, MOS_YTILE_H_ALIGNMENT);
+    if (m_deblockSurface.dwOffset > dstInfo.dwSize ||
+        dstUvBase >= dstInfo.dwSize - m_deblockSurface.dwOffset ||
+        uint64_t(m_deblockSurface.dwOffset) + dstUvBase > UINT32_MAX)
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
+    uint64_t dstUvRows = (uint64_t(m_deblockSurface.dwHeight) + 1) / 2 +
+        m_deblockSurface.UPlaneOffset.iYOffset % MOS_YTILE_H_ALIGNMENT;
+    if (m_deblockSurface.TileType != MOS_TILE_LINEAR)
+    {
+        const uint32_t tileHeight = m_deblockSurface.TileType == MOS_TILE_X ? MOS_XTILE_H_ALIGNMENT :
+            (m_deblockSurface.TileType == MOS_TILE_YS ? MOS_YSTILE_H_ALIGNMENT : MOS_YTILE_H_ALIGNMENT);
+        dstUvRows = (dstUvRows + tileHeight - 1) / tileHeight * tileHeight;
+    }
+    if (uint64_t(m_deblockSurface.dwPitch) * dstUvRows >
+        uint64_t(dstInfo.dwSize) - m_deblockSurface.dwOffset - dstUvBase)
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
 
     CODECHAL_DECODE_CHK_STATUS_RETURN(m_mmc->DisableSurfaceMmcState(&m_deblockSurface));
 
@@ -1321,6 +1353,10 @@ MOS_STATUS CodechalDecodeVc1G11::PerformVc1Olp()
     surfaceParamsDst = surfaceParamsSrc;
     surfaceParamsDst.bIsWritable = true;
     surfaceParamsDst.psSurface                         = &m_deblockSurface;
+    surfaceParamsDst.dwBaseAddrOffset[MHW_U_PLANE] = uint32_t(dstUvBase);
+    surfaceParamsDst.dwHeightToUse[MHW_U_PLANE] = uint32_t((uint64_t(m_deblockSurface.dwHeight) + 1) / 2);
+    surfaceParamsDst.dwYOffset[MHW_U_PLANE] =
+        m_deblockSurface.UPlaneOffset.iYOffset % MOS_YTILE_H_ALIGNMENT;
     surfaceParamsDst.psSurface->dwDepth = 1;    // depth needs to be 0 for codec 2D surface
     surfaceParamsDst.dwBindingTableOffset[MHW_Y_PLANE] = CODECHAL_DECODE_VC1_OLP_DST_Y;
     surfaceParamsDst.dwBindingTableOffset[MHW_U_PLANE] = CODECHAL_DECODE_VC1_OLP_DST_UV;
