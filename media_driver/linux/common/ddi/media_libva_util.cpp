@@ -700,6 +700,14 @@ VAStatus DdiMediaUtil_AllocateSurface(
                         }
                     }
                 }
+                // For RGB surfaces, always allocate as tile4.
+                // This is a WA for ExportSurfaceHandle because a Tile64 modifier
+                // is not defined for RGB formats.
+                if (IS_RGB_DDI_MEDIA_FORMAT(format) &&
+                    !MEDIA_IS_SKU(&mediaDrvCtx->SkuTable, FtrTileY))
+                {
+                    gmmParams.Flags.Info.Tile4 = true;
+                }
                 break;
             case TILING_X:
                 gmmParams.Flags.Info.TiledX    = true;
