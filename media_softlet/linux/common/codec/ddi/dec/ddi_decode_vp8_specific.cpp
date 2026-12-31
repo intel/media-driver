@@ -159,6 +159,13 @@ VAStatus DdiDecodeVp8::ParsePicParams(
 {
     DDI_CODEC_FUNC_ENTER;
 
+    if (picParam == nullptr || picParam->frame_width == 0 || picParam->frame_height == 0 ||
+        picParam->frame_width > CODEC_VP8_MAX_MBS_PER_DIMENSION * CODECHAL_MACROBLOCK_WIDTH ||
+        picParam->frame_height > CODEC_VP8_MAX_MBS_PER_DIMENSION * CODECHAL_MACROBLOCK_HEIGHT)
+    {
+        return VA_STATUS_ERROR_INVALID_PARAMETER;
+    }
+
     PDDI_MEDIA_SURFACE lastRefSurface   = nullptr;
     PDDI_MEDIA_SURFACE goldenRefSurface = nullptr;
     PDDI_MEDIA_SURFACE altRefSurface    = nullptr;

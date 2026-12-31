@@ -111,6 +111,12 @@ MOS_STATUS Vp8BasicFeature::SetPictureStructs(CodechalDecodeParams *decodeParams
 
     DECODE_CHK_NULL(m_vp8PicParams);
 
+    if (m_vp8PicParams->wFrameWidthInMbsMinus1 >= CODEC_VP8_MAX_MBS_PER_DIMENSION ||
+        m_vp8PicParams->wFrameHeightInMbsMinus1 >= CODEC_VP8_MAX_MBS_PER_DIMENSION)
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
+
     m_deblockingEnabled = !m_vp8PicParams->LoopFilterDisable ? true : false;
 
     if (decodeParams->m_bitstreamLockingInUse)
