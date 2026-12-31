@@ -849,7 +849,13 @@ drm_export void mos_bo_unreference_xe(struct mos_linux_bo *bo)
             __mos_bo_mark_mmaps_incoherent_xe(bo);
         }
 
-        DRMLISTDEL(&bo_gem->name_list);
+        struct mos_xe_bufmgr_gem *bufmgr_gem = (struct mos_xe_bufmgr_gem *)bo->bufmgr;
+        if (bufmgr_gem != nullptr)
+        {
+            bufmgr_gem->m_lock.lock();
+            DRMLISTDELINIT(&bo_gem->name_list);
+            bufmgr_gem->m_lock.unlock();
+        }
 
         mos_bo_free_xe(bo);
     }
@@ -1671,7 +1677,7 @@ mos_bo_create_from_prime_xe(struct mos_bufmgr *bufmgr, struct mos_drm_bo_alloc_p
     uint32_t handle;
     struct mos_xe_bo_gem *bo_gem;
     int prime_fd = alloc_prime->prime_fd;
-    int size = alloc_prime->size;
+    uint64_t size = alloc_prime->size > 0 ? (uint64_t)alloc_prime->size : 0;
     uint16_t pat_index = alloc_prime->pat_index;
     drmMMListHead *list;
 
@@ -1703,6 +1709,10 @@ mos_bo_create_from_prime_xe(struct mos_bufmgr *bufmgr, struct mos_drm_bo_alloc_p
     bo_gem = MOS_New(mos_xe_bo_gem);
     if (!bo_gem)
     {
+        struct drm_gem_close close_ioctl;
+        memclear(close_ioctl);
+        close_ioctl.handle = handle;
+        drmIoctl(bufmgr_gem->fd, DRM_IOCTL_GEM_CLOSE, &close_ioctl);
         bufmgr_gem->m_lock.unlock();
         return nullptr;
     }
@@ -1721,13 +1731,14 @@ mos_bo_create_from_prime_xe(struct mos_bufmgr *bufmgr, struct mos_drm_bo_alloc_p
      * later, we can lseek on the prime fd to get the size.  Older
      * kernels will just fail, in which case we fall back to the
      * provided (estimated or guess size). */
-    ret = lseek(prime_fd, 0, SEEK_END);
-    if (ret != -1)
-        bo_gem->bo.size = ret;
+    off_t lseek_size = lseek(prime_fd, 0, SEEK_END);
+    if (lseek_size != (off_t)-1)
+        bo_gem->bo.size = (uint64_t)lseek_size;
     else
         bo_gem->bo.size = size;
 
     bo_gem->bo.handle = handle;
+    bo_gem->bo.vm_id = INVALID_VM;
     /*
      * Note: Need to get the pat_index by the customer_gmminfo with 1way coherency at least.
      */
@@ -1737,15 +1748,20 @@ mos_bo_create_from_prime_xe(struct mos_bufmgr *bufmgr, struct mos_drm_bo_alloc_p
     bo_gem->gem_handle = handle;
     atomic_set(&bo_gem->ref_count, 1);
 
-    /**
-     * change bo_gem->name to const char*
-     */
-    memcpy(bo_gem->name, alloc_prime->name, sizeof("prime"));
+    if (alloc_prime->name != nullptr)
+    {
+        size_t name_len = strnlen(alloc_prime->name, MAX_NAME_SIZE - 1);
+        memcpy(bo_gem->name, alloc_prime->name, name_len);
+        bo_gem->name[name_len] = '\0';
+    }
+    else
+    {
+        bo_gem->name[0] = '\0';
+    }
     bo_gem->mem_region = MEMZONE_PRIME;
+    DRMINITLISTHEAD(&bo_gem->name_list);
 
-    DRMLISTADDTAIL(&bo_gem->name_list, &bufmgr_gem->named);
-    bufmgr_gem->m_lock.unlock();
-
+    // Allocate VMA and bind before publishing into bufmgr_gem->named
     __mos_bo_set_offset_xe(&bo_gem->bo);
 
     ret = mos_vm_bind_sync_xe(bufmgr_gem->fd,
@@ -1759,12 +1775,15 @@ mos_bo_create_from_prime_xe(struct mos_bufmgr *bufmgr, struct mos_drm_bo_alloc_p
     if (ret)
     {
         MOS_DRM_ASSERTMESSAGE("mos_vm_bind_sync_xe ret: %d", ret);
+        bufmgr_gem->m_lock.unlock();
         mos_bo_free_xe(&bo_gem->bo);
         return nullptr;
     }
     else
     {
         bo_gem->bo.vm_id = bufmgr_gem->vm_id;
+        DRMLISTADDTAIL(&bo_gem->name_list, &bufmgr_gem->named);
+        bufmgr_gem->m_lock.unlock();
     }
 
     return &bo_gem->bo;
