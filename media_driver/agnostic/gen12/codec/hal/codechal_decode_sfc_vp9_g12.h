@@ -91,6 +91,10 @@ protected:
     MOS_RESOURCE                           *m_resSfdLineBuffers = nullptr;   //!< SFD Line Buffer, one for each pipe
     MOS_RESOURCE                            m_resAvsLineTileBuffer = { 0 };  //!< Avs Line Tile Buffer MOS Resource
     MOS_RESOURCE                            m_resSfdLineTileBuffer = { 0 };  //!< SFD Line Tile Buffer MOS Resource
+    uint32_t m_avsLineBufferSize = 0;
+    uint32_t m_sfdLineBufferSize = 0;
+    uint32_t m_avsLineTileBufferSize = 0;
+    uint32_t m_sfdLineTileBufferSize = 0;
 };
 
 #endif
