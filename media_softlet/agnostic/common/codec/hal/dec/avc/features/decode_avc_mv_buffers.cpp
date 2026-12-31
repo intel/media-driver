@@ -67,6 +67,14 @@ MOS_STATUS AvcMvBufferOpInf::Resize(MOS_BUFFER* &buffer)
     return m_allocator->Resize(buffer, newDmvBufferSize, notLockableVideoMem, false);
 }
 
+bool AvcMvBufferOpInf::IsAvailable(MOS_BUFFER* &buffer)
+{
+    uint64_t widthInMb  = CODECHAL_GET_WIDTH_IN_MACROBLOCKS(m_basicFeature->m_width);
+    uint64_t heightInMb = CODECHAL_GET_WIDTH_IN_MACROBLOCKS(m_basicFeature->m_height);
+    uint64_t requiredSize = 64 * widthInMb * MOS_ALIGN_CEIL(heightInMb, 2);
+    return buffer != nullptr && buffer->size >= requiredSize;
+}
+
 void AvcMvBufferOpInf::Destroy(MOS_BUFFER* &buffer)
 {
     DECODE_FUNC_CALL();

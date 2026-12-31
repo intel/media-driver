@@ -447,6 +447,14 @@ MHW_SETPAR_DECL_SRC(MFX_AVC_DIRECTMODE_STATE, AvcDecodePicPkt)
     PMOS_BUFFER         curMvBuffer = mvBuffers->GetCurBuffer();
     DECODE_CHK_NULL(curMvBuffer);
 
+    uint64_t widthInMb  = CODECHAL_GET_WIDTH_IN_MACROBLOCKS(m_avcBasicFeature->m_width);
+    uint64_t heightInMb = CODECHAL_GET_WIDTH_IN_MACROBLOCKS(m_avcBasicFeature->m_height);
+    uint64_t requiredBufferSize = 64 * widthInMb * MOS_ALIGN_CEIL(heightInMb, 2);
+    if (curMvBuffer->size < requiredBufferSize)
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
+
     params.resAvcDmvBuffers[0]      = curMvBuffer->OsResource;
     PMOS_BUFFER curAvailableBuffers = mvBuffers->GetAvailableBuffer();
     DECODE_CHK_NULL(curAvailableBuffers);
@@ -469,6 +477,10 @@ MHW_SETPAR_DECL_SRC(MFX_AVC_DIRECTMODE_STATE, AvcDecodePicPkt)
             // m_resAvcDmvBuffers[0] is used as current mv buffer itself.
             if (mvBuf != nullptr)
             {
+                if (mvBuf->size < requiredBufferSize)
+                {
+                    return MOS_STATUS_INVALID_PARAMETER;
+                }
                 params.resAvcDmvBuffers[i + 1] = mvBuf->OsResource;
             }
             else
