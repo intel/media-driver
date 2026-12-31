@@ -8058,7 +8058,7 @@ MOS_STATUS HalCm_Allocate(
             eStatus = MOS_STATUS_NO_SPACE;
             goto finish;
         }
-        state->advExecutor->Initialize(state);
+        CM_CHK_MOSSTATUS_GOTOFINISH(state->advExecutor->Initialize(state));
     }
     else
     {
