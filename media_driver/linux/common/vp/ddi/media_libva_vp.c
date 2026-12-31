@@ -4250,7 +4250,7 @@ DdiVp_QueryVideoProcFilterCaps (
 
         /* Deinterlacing filter */
         case VAProcFilterDeinterlacing:
-            uExistCapsNum = 3;
+            uExistCapsNum = 2;
             /* set input filter caps number to the actual number of filters in vp module */
             *num_filter_caps = uExistCapsNum;
             /* set the actual filter caps attribute in vp module */
@@ -4264,8 +4264,7 @@ DdiVp_QueryVideoProcFilterCaps (
                 }
 
                 diCap[0].type = VAProcDeinterlacingBob;
-                diCap[1].type = VAProcDeinterlacingMotionAdaptive;
-                diCap[2].type = VAProcDeinterlacingMotionCompensated;
+                diCap[1].type = VAProcDeinterlacingMotionCompensated;
             }
             break;
 

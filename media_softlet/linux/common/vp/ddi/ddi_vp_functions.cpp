@@ -698,9 +698,15 @@ VAStatus DdiVpFunctions::QueryVideoProcFilterCaps(
         /* Deinterlacing filter */
         case VAProcFilterDeinterlacing:
         {
-            existCapsNum   = 3;
+            /* VEBOX Type H has no deinterlacing path. Motion adaptive is not
+               advertised: it runs the same DI_MODE_ADI as motion compensated. */
+            existCapsNum   = MEDIA_IS_SKU(&mediaDrvCtx->SkuTable, FtrVeboxTypeH) ? 0 : 2;
             /* set input filter caps number to the actual number of filters in vp module */
             *filterCapsNum = existCapsNum;
+            if (existCapsNum == 0)
+            {
+                break;
+            }
             /* set the actual filter caps attribute in vp module */
             DDI_CHK_RET(QueryDeinterlacingCapsAttrib(queryFlag, queryCapsNum, existCapsNum, filterCaps), "Query Deinterlacing filter Caps Attribute Failed.");
             break;
@@ -1235,8 +1241,7 @@ VAStatus DdiVpFunctions::QueryDeinterlacingCapsAttrib(
         }
         diCap         = (VAProcFilterCapDeinterlacing*)filterCaps;
         diCap[0].type = VAProcDeinterlacingBob;
-        diCap[1].type = VAProcDeinterlacingMotionAdaptive;
-        diCap[2].type = VAProcDeinterlacingMotionCompensated;
+        diCap[1].type = VAProcDeinterlacingMotionCompensated;
     }
     return VA_STATUS_SUCCESS;
 }
