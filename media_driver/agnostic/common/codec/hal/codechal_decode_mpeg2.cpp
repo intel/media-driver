@@ -58,12 +58,12 @@ bool CodechalDecodeMpeg2::DetectSliceError(
     bool                        result         = false;
     CODECHAL_VLD_SLICE_RECORD   currSliceRecord = m_vldSliceRecord[slcNum];
 
-    if (currSliceRecord.dwLength == 0 || currSliceRecord.dwLength > (uint32_t)(1 << (sizeof(uint32_t) * 8 - 1)))
+    if (currSliceRecord.dwLength == 0 || currSliceRecord.dwLength > (uint32_t(1) << 31))
     {
         result = true;
     }
-    else if ((m_sliceParams[slcNum].m_sliceDataOffset + currSliceRecord.dwLength) >
-             m_dataSize)
+    else if (m_sliceParams[slcNum].m_sliceDataOffset > m_dataSize ||
+             currSliceRecord.dwLength > m_dataSize - m_sliceParams[slcNum].m_sliceDataOffset)
     {
         // error handling for garbage data
         result = true;
@@ -517,6 +517,15 @@ MOS_STATUS CodechalDecodeMpeg2::SetFrameStates ()
     m_iqMatrixBuffer                      = (CodecMpeg2IqMatrix *)m_decodeParams.m_iqMatrixBuffer;
     m_destSurface                         = *m_decodeParams.m_destSurface;
     m_resDataBuffer                       = *m_decodeParams.m_dataBuffer;
+
+    MOS_SURFACE sourceInfo = {};
+    sourceInfo.Format = Format_Invalid;
+    CODECHAL_DECODE_CHK_STATUS_RETURN(m_osInterface->pfnGetResourceInfo(
+        m_osInterface, &m_resDataBuffer, &sourceInfo));
+    if (m_dataOffset > sourceInfo.dwSize || m_dataSize > sourceInfo.dwSize - m_dataOffset)
+    {
+        return MOS_STATUS_INVALID_PARAMETER;
+    }
     m_numMacroblocks                      = m_decodeParams.m_numMacroblocks;
     m_mbParams                            = (CodecDecodeMpeg2MbParams *)m_decodeParams.m_macroblockParams;
     m_mpeg2ISliceConcealmentMode          = m_decodeParams.m_mpeg2ISliceConcealmentMode;

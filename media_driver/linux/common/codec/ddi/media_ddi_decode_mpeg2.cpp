@@ -367,6 +367,11 @@ VAStatus DdiDecodeMPEG2::RenderPicture(
                 return VA_STATUS_ERROR_INVALID_BUFFER;
             }
 
+            if (dataSize > UINT32_MAX - m_ddiDecodeCtx->DecodeParams.m_dataSize)
+            {
+                DdiMedia_UnmapBuffer(ctx, buffers[i]);
+                return VA_STATUS_ERROR_INVALID_BUFFER;
+            }
             DdiMedia_MediaBufferToMosResource(m_ddiDecodeCtx->BufMgr.pBitStreamBuffObject[index], &m_ddiDecodeCtx->BufMgr.resBitstreamBuffer);
             m_ddiDecodeCtx->DecodeParams.m_dataSize += dataSize;
             break;
